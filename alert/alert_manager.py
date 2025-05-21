@@ -24,9 +24,9 @@ class AlertManager:
         with self.engine.connect() as conn:
             result = conn.execute(text("""
                 SELECT *
-                FROM alert
+                FROM alerts.alert
                 WHERE launched IS NULL
-                ORDER BY ts ASC
+                ORDER BY ts
             """)).mappings().fetchall()
         logging.info(f"🔔 Found {len(result)} pending alerts.")
         return result
@@ -37,7 +37,7 @@ class AlertManager:
         """
         with self.engine.connect() as conn:
             conn.execute(text("""
-                UPDATE alert
+                UPDATE alerts.alert
                 SET launched = NOW()
                 WHERE id = :alert_id
             """), {"alert_id": alert_id})
