@@ -1,0 +1,94 @@
+import json
+import logging
+from sqlalchemy import text
+from detectors import DETECTOR_CLASSES
+from db_connectors import mysql
+
+
+class DetectorManager:
+    """
+    Manages the execution of all active detectors.
+    Loads detector configurations from the database,
+    evaluates each one, and inserts alerts if triggered.
+    """
+
+    def __init__(self):
+        self.engine = mysql.start(db_name="alerts")
+        logging.basicConfig(level=logging.INFO, format='[%(levelname)s] %(message)s')
+
+    def get_active_detectors(self):
+        """
+        Retrieves all active detectors from the database.
+        """
+        with self.engine.connect() as conn:
+            result = conn.execute(text("""
+                SELECT id, detector_class, config
+                FROM detector
+                WHERE status = 'active'
+            """)).mappings().fetchall()
+        logging.info(f"Found {len(result)} active detectors.")
+        return result
+
+    def run_all(self):
+        """
+        Runs evaluation for all active detectors and inserts alerts if triggered.
+        """
+        for row in self.get_active_detectors():
+            self.run_single(row)
+
+    def run_single(self, row):
+        """
+        Runs a single detector evaluation and inserts alert if needed.
+        """
+        detector_id = row["id"]
+        class_name = row["detector_class"]
+        raw_config = row["config"]
+        config = json.loads(raw_config) if isinstance(raw_config, str) else (raw_config or {})
+
+        logging.info(f"Evaluating detector ID {detector_id} ({class_name})")
+
+        DetectorClass = DETECTOR_CLASSES[class_name]
+        detector = DetectorClass(**config)
+
+        result = detector.evaluate()
+
+        logging.info(f"Result for {class_name}: {json.dumps(result, indent=2)}")
+
+        if result.get("triggered"):
+            logging.info(f"⚠️ Triggered: inserting alert for detector ID {detector_id}")
+            self.insert_alert(detector_id, result)
+        else:
+            logging.info(f"✅ Not triggered: no alert for detector ID {detector_id}")
+
+    def insert_alert(self, detector_id, result):
+        """
+        Inserts the alert into the alerts.alert table.
+        """
+        insert_sql = text("""
+            INSERT INTO alert (
+                detector_id,
+                description,
+                kpi_value,
+                threshold,
+                visualization_link,
+                notify_channel
+            ) VALUES (
+                :detector_id,
+                :description,
+                :kpi_value,
+                :threshold,
+                :visualization_link,
+                :notify_channel
+            )
+        """)
+
+        with self.engine.connect() as conn:
+            conn.execute(insert_sql, {
+                "detector_id": detector_id,
+                "description": result.get("description"),
+                "kpi_value": result.get("kpi_value"),
+                "threshold": result.get("threshold"),
+                "visualization_link": result.get("visualization_link"),
+                "notify_channel": result.get("channel")
+            })
+        logging.info(f"✅ Alert inserted for detector ID {detector_id}")

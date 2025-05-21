@@ -21,7 +21,7 @@ class TotalImpressionsDetector(BaseDetector):
 
     def evaluate(self):
         engine = mysql.start(db_name="reporting_sre")
-        query_path = self.config.get("query_path", "queries/default.sql")
+        query_path = self.config.get("query_path", "queries/detector_total_impressions.sql")
 
         try:
             with open(query_path) as f:

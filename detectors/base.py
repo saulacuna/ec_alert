@@ -7,6 +7,12 @@ import numbers
 class BaseDetector(ABC):
     """
     Abstract detector class with structured attributes and validation logic.
+
+    Configuration expected in the "config" dictionary:
+        - threshold: float, value to compare KPI against
+        - query_path: str, path to SQL file
+        - query_description: str, optional explanation
+        - channel: str, optional name of Mattermost channel for alerts
     """
 
     name: str = ""
@@ -15,12 +21,10 @@ class BaseDetector(ABC):
     kpi_value: Optional[float] = None
     visualization_link: Optional[str] = None
     triggered: Optional[bool] = None
+    notify_channel: Optional[str] = None
     config: Dict = field(default_factory=dict)
 
     def __init__(self, **kwargs):
-        """
-        Accepts threshold and config fields. Automatically extracts relevant values from config.
-        """
         self.config = kwargs
 
         self.name = kwargs.get("name", "")
@@ -29,6 +33,7 @@ class BaseDetector(ABC):
         self.kpi_value = None
         self.visualization_link = None
         self.triggered = None
+        self.notify_channel = kwargs.get("channel")
 
         if not isinstance(self.threshold, numbers.Real):
             raise ValueError(f"Threshold must be a real number. Got: {self.threshold}")
@@ -49,6 +54,7 @@ class BaseDetector(ABC):
                 - kpi_value (float)
                 - threshold (float)
                 - visualization_link (str)
+                - channel (str, optional)
         """
         pass
 
@@ -65,13 +71,5 @@ class BaseDetector(ABC):
             "kpi_value": self.kpi_value,
             "threshold": self.threshold,
             "visualization_link": self.visualization_link,
+            "channel": self.notify_channel
         }
-
-    def explain_query(self) -> Optional[str]:
-        """
-        Returns the query description if present in config.
-
-        Returns:
-            str: Description of the SQL query logic, if defined.
-        """
-        return self.config.get("query_description", None)
