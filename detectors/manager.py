@@ -4,7 +4,7 @@ from sqlalchemy import text
 from detectors import DETECTOR_CLASSES
 from db_connectors import mysql
 from croniter import croniter
-from datetime import datetime
+from datetime import datetime, timedelta
 
 
 class DetectorManager:
@@ -33,17 +33,24 @@ class DetectorManager:
 
     def get_scheduled_detectors(self, now: datetime):
         """
-        Returns only the detectors that should run at the given datetime
-        according to their schedule.
+        Returns only the detectors that should run at the given datetime,
+        allowing for a small delay window (±10 seconds).
         """
         active = self.get_active_detectors()
         scheduled = []
+
         for detector in active:
             schedule = detector.get("schedule")
             if not schedule:
                 continue
-            if croniter(schedule, now).get_prev(datetime) == now:
+
+            base_time = now - timedelta(seconds=10)
+            iter = croniter(schedule, base_time)
+            last_run = iter.get_prev(datetime)
+
+            if last_run.minute == now.minute and last_run.hour == now.hour:
                 scheduled.append(detector)
+
         return scheduled
 
     def run_all(self):
