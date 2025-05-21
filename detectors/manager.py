@@ -24,7 +24,7 @@ class DetectorManager:
         """
         with self.engine.connect() as conn:
             result = conn.execute(text("""
-                SELECT id, detector_class, config
+                SELECT id, detector_class, schedule, config
                 FROM detector
                 WHERE status = 'active'
             """)).mappings().fetchall()
