@@ -35,12 +35,6 @@ class DetectorManager:
         """
         Returns only the detectors that should run at the given datetime
         according to their schedule.
-
-        Args:
-            now (datetime): current datetime to evaluate
-
-        Returns:
-            List[Row]: filtered list of detectors whose schedule matches now
         """
         active = self.get_active_detectors()
         scheduled = []
