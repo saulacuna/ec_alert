@@ -1,5 +1,5 @@
 from sqlalchemy import (
-    Column, Integer, String, Text, Float, DateTime, ForeignKey, func
+    Column, Integer, String, Text, Float, DateTime, ForeignKey, func, JSON
 )
 from sqlalchemy.ext.declarative import declarative_base
 
@@ -17,6 +17,7 @@ class Detector(Base):
     detector_class = Column(String(255), nullable=False)
     schedule = Column(String(64), nullable=False)
     status = Column(String(16), nullable=False, default='inactive')
+    config = Column(JSON, nullable=True)
     ts = Column(DateTime, server_default=func.now(), onupdate=func.now())
 
 
