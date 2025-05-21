@@ -3,6 +3,8 @@ import logging
 from sqlalchemy import text
 from detectors import DETECTOR_CLASSES
 from db_connectors import mysql
+from croniter import croniter
+from datetime import datetime
 
 
 class DetectorManager:
@@ -28,6 +30,27 @@ class DetectorManager:
             """)).mappings().fetchall()
         logging.info(f"Found {len(result)} active detectors.")
         return result
+
+    def get_scheduled_detectors(self, now: datetime):
+        """
+        Returns only the detectors that should run at the given datetime
+        according to their schedule.
+
+        Args:
+            now (datetime): current datetime to evaluate
+
+        Returns:
+            List[Row]: filtered list of detectors whose schedule matches now
+        """
+        active = self.get_active_detectors()
+        scheduled = []
+        for detector in active:
+            schedule = detector.get("schedule")
+            if not schedule:
+                continue
+            if croniter(schedule, now).get_prev(datetime) == now:
+                scheduled.append(detector)
+        return scheduled
 
     def run_all(self):
         """
