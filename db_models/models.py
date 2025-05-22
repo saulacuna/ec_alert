@@ -30,7 +30,7 @@ class Alert(Base):
     }
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    detector_id = Column(Integer, ForeignKey('alerts.detector.id'), nullable=False)
+    detector_id = Column(Integer, nullable=False)
     description = Column(Text, nullable=True)
     kpi_value = Column(Float, nullable=True)
     threshold = Column(Float, nullable=True)
