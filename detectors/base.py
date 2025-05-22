@@ -85,7 +85,7 @@ class BaseDetector(ABC):
         """
         Should be overridden to provide a default visualization link.
         """
-        return "https://grafana.localhost/alert-detail"
+        raise NotImplementedError("Subclasses must implement get_default_visualization_link()")
 
     def get_query_path(self) -> Path:
         """

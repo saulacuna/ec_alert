@@ -88,7 +88,7 @@ class DetectorManager:
         logging.info(f"Result for {class_name}: {json.dumps(result, indent=2)}")
 
         if result.get("triggered"):
-            logging.error(f"⚠️ Triggered: inserting alert for detector ID {detector_id} -> {class_name}")
+            logging.warning(f"⚠️ Triggered: inserting alert for detector ID {detector_id} -> {class_name}")
             self.insert_alert(detector_id, result)
         else:
             logging.info(f"✅ Not triggered: no alert for detector ID {detector_id} -> {class_name}")
