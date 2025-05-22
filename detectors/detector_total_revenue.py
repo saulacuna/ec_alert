@@ -22,7 +22,7 @@ class TotalRevenueDetector(BaseDetector):
     def get_default_query_path(self):
         file_name = "detector_total_revenue.sql"
         try:
-            from importlib.resources import files
+            from importlib_resources import files
             return files("ec_alert.queries").joinpath(file_name)
         except (ImportError, ModuleNotFoundError):
             return self.get_local_query_path(file_name)
