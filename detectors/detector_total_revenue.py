@@ -1,6 +1,7 @@
 from detectors.base import BaseDetector
 from db_connectors import mysql
 from detectors.threshold_config import ThresholdConfig
+from importlib.resources import files
 
 
 class TotalRevenueDetector(BaseDetector):
@@ -20,7 +21,7 @@ class TotalRevenueDetector(BaseDetector):
     """
 
     def get_default_query_path(self):
-        return "queries/detector_total_revenue.sql"
+        return files("ec_alert.queries").joinpath("detector_total_impressions.sql")
 
     def get_default_visualization_link(self):
         return "https://elconfidencial.grafana.net/d/bee4ef2mrrdhce/dfp"

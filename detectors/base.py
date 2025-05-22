@@ -92,7 +92,7 @@ class BaseDetector(ABC):
         Returns the absolute path to the SQL query file.
         Uses the default if not provided in config.
         """
-        query_rel_path = self.config.get("query_path") or self.get_default_query_path()
+        query_rel_path = self.get_default_query_path()
         base_dir = Path(__file__).resolve().parent.parent
         return (base_dir / query_rel_path).resolve()
 

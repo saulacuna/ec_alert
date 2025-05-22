@@ -17,5 +17,8 @@ setup(
     ],
     python_requires='>=3.8,<3.12',
     include_package_data=True,
+    package_data={
+        'ec_alert': ['queries/*.sql'],
+    },
     zip_safe=False
 )
