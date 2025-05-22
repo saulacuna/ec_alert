@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Optional, Dict
 import numbers
+from pathlib import Path
 
 @dataclass
 class BaseDetector(ABC):
@@ -73,3 +74,34 @@ class BaseDetector(ABC):
             "visualization_link": self.visualization_link,
             "channel": self.notify_channel
         }
+
+    def get_default_query_path(self) -> str:
+        """
+        Should be overridden by each detector to provide a default query path.
+        """
+        raise NotImplementedError("Subclasses must implement get_default_query_path()")
+
+    def get_default_visualization_link(self) -> str:
+        """
+        Should be overridden to provide a default visualization link.
+        """
+        return "https://grafana.localhost/alert-detail"
+
+    def get_query_path(self) -> Path:
+        """
+        Returns the absolute path to the SQL query file.
+        Uses the default if not provided in config.
+        """
+        query_rel_path = self.config.get("query_path") or self.get_default_query_path()
+        base_dir = Path(__file__).resolve().parent.parent
+        return (base_dir / query_rel_path).resolve()
+
+    def load_query(self) -> str:
+        """
+        Loads SQL content from the configured path.
+        Raises if the file does not exist.
+        """
+        path = self.get_query_path()
+        if not path.exists():
+            raise FileNotFoundError(f"Query file not found: {path}")
+        return path.read_text(encoding="utf-8")

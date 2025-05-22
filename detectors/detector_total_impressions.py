@@ -19,16 +19,19 @@ class TotalImpressionsDetector(BaseDetector):
             - visualization_link (str): optional link to Grafana or similar
     """
 
+    def get_default_query_path(self):
+        return "queries/detector_total_impressions.sql"
+
+    def get_default_visualization_link(self):
+        return "https://elconfidencial.grafana.net/d/bee4ef2mrrdhce/dfp"
+
     def evaluate(self):
         engine = mysql.start(db_name="reporting_sre")
-        query_path = self.config.get("query_path", "queries/detector_total_impressions.sql")
-
         try:
-            with open(query_path) as f:
-                query = f.read()
-        except FileNotFoundError:
-            self.description = f"Query file not found: {query_path}"
-            self.triggered = False
+            query = self.load_query()
+        except Exception as e:
+            self.triggered = True
+            self.description = str(e)
             return self.to_result()
 
         with engine.connect() as conn:
@@ -51,6 +54,6 @@ class TotalImpressionsDetector(BaseDetector):
         else:
             self.description = "No KPI value retrieved."
 
-        self.visualization_link = "https://grafana/alert-detail"
+        self.visualization_link = self.config.get("visualization_link") or self.get_default_visualization_link()
 
         return self.to_result()

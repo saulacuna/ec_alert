@@ -4,7 +4,7 @@ from sqlalchemy import text
 from detectors import DETECTOR_CLASSES
 from db_connectors import mysql
 from croniter import croniter
-from datetime import datetime, timedelta
+from datetime import datetime
 
 
 class DetectorManager:
@@ -55,7 +55,7 @@ class DetectorManager:
                 continue
 
             if is_match:
-                logging.info(f"  ✅ Scheduled: detector {detector['id']}")
+                logging.info(f"  ✅ Scheduled: detector {detector['id']} -> {detector['detector_class']}")
                 scheduled.append(detector)
             else:
                 logging.info(f"  ⏭️ Skipped: not scheduled at this minute")
@@ -78,7 +78,7 @@ class DetectorManager:
         raw_config = row["config"]
         config = json.loads(raw_config) if isinstance(raw_config, str) else (raw_config or {})
 
-        logging.info(f"Evaluating detector ID {detector_id} ({class_name})")
+        logging.info(f"🔎 Evaluating detector ID {detector_id} -> {class_name}")
 
         DetectorClass = DETECTOR_CLASSES[class_name]
         detector = DetectorClass(**config)
@@ -88,10 +88,10 @@ class DetectorManager:
         logging.info(f"Result for {class_name}: {json.dumps(result, indent=2)}")
 
         if result.get("triggered"):
-            logging.info(f"⚠️ Triggered: inserting alert for detector ID {detector_id}")
+            logging.error(f"⚠️ Triggered: inserting alert for detector ID {detector_id} -> {class_name}")
             self.insert_alert(detector_id, result)
         else:
-            logging.info(f"✅ Not triggered: no alert for detector ID {detector_id}")
+            logging.info(f"✅ Not triggered: no alert for detector ID {detector_id} -> {class_name}")
 
     def insert_alert(self, detector_id, result):
         """
