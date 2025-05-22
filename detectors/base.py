@@ -59,6 +59,14 @@ class BaseDetector(ABC):
         """
         pass
 
+    @staticmethod
+    def get_local_query_path(filename: str) -> str:
+        """
+        Returns the absolute path to the SQL query file in the local filesystem.
+        """
+        base = Path(__file__).resolve().parent.parent / "queries"
+        return str(base / filename)
+
     def to_result(self) -> Dict:
         """
         Returns the result in standard format.

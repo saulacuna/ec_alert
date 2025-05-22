@@ -1,7 +1,6 @@
 from detectors.base import BaseDetector
 from db_connectors import mysql
 from detectors.threshold_config import ThresholdConfig
-from importlib.resources import files
 
 
 class TotalImpressionsDetector(BaseDetector):
@@ -21,7 +20,12 @@ class TotalImpressionsDetector(BaseDetector):
     """
 
     def get_default_query_path(self):
-        return files("ec_alert.queries").joinpath("detector_total_impressions.sql")
+        file_name= "detector_total_impressions.sql"
+        try:
+            from importlib.resources import files
+            return files("ec_alert.queries").joinpath(file_name)
+        except (ImportError, ModuleNotFoundError):
+            return self.get_local_query_path(file_name)
 
     def get_default_visualization_link(self):
         return "https://elconfidencial.grafana.net/d/bee4ef2mrrdhce/dfp"

@@ -11,6 +11,7 @@ setup(
         'croniter',
         'pytz',
         'requests',
+        'importlib_resources==6.4.5',
         'python-dotenv',
         'db @ git+https://gitlab+deploy-token-1162749:TrEy-UkgC3U7xbGx1jjv@gitlab.com/ecdatos/db.git',
         'ec_mattermost @ git+https://gitlab+deploy-token-2241116:knBgS5YRQufa1G9Mm_MA@gitlab.com/ecdatos/mattermost.git',
