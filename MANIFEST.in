@@ -1,1 +1,1 @@
-recursive-include ec_alert/queries *.sql
+recursive-include queries *.sql
