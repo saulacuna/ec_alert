@@ -39,17 +39,26 @@ class DetectorManager:
         active = self.get_active_detectors()
         scheduled = []
 
+        logging.info(f"🕒 now = {now.isoformat()}")
+
         for detector in active:
             schedule = detector.get("schedule")
+            logging.info(f"📋 Checking detector {detector['detector_class']} with schedule: {schedule}")
             if not schedule:
                 continue
 
-            base_time = now - timedelta(seconds=10)
-            iter = croniter(schedule, base_time)
-            last_run = iter.get_prev(datetime)
+            try:
+                is_match = croniter.match(schedule, now)
+                logging.info(f"  → croniter.match(): {is_match}")
+            except Exception as e:
+                logging.error(f"  ❌ Error in match(): {e}")
+                continue
 
-            if last_run.minute == now.minute and last_run.hour == now.hour:
+            if is_match:
+                logging.info(f"  ✅ Scheduled: detector {detector['id']}")
                 scheduled.append(detector)
+            else:
+                logging.info(f"  ⏭️ Skipped: not scheduled at this minute")
 
         return scheduled
 
