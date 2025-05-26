@@ -1,7 +1,7 @@
 import json
 import logging
 from sqlalchemy import text
-from detectors import DETECTOR_CLASSES
+from ec_alert.detectors import DETECTOR_CLASSES
 from db_connectors import mysql
 from croniter import croniter
 from datetime import datetime

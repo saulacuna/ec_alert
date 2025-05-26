@@ -1,6 +1,6 @@
 from sqlalchemy import text
 from db_connectors import mysql
-from mattermost_notifier.notifier import MattermostNotifier
+from ec_alert.mattermost_notifier.notifier import MattermostNotifier
 import logging
 
 class AlertManager:

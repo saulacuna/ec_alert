@@ -1,14 +1,14 @@
-from detectors.base import BaseDetector
+from ec_alert.detectors.base import BaseDetector
 from db_connectors import mysql
-from detectors.threshold_config import ThresholdConfig
+from ec_alert.detectors.threshold_config import ThresholdConfig
 
 
-class TotalImpressionsDetector(BaseDetector):
+class TotalRevenueDetector(BaseDetector):
     """
-    Detector for evaluating the hourly total impressions percentage.
+    Detector for evaluating the hourly total revenue percentage.
 
     Reads a predefined SQL query from file and checks whether
-    the current percentage of impressions is below or equal to the threshold.
+    the current percentage of revenue is below or equal to the threshold.
 
     Returns:
         dict: standardized output with:
@@ -20,7 +20,7 @@ class TotalImpressionsDetector(BaseDetector):
     """
 
     def get_default_query_path(self):
-        file_name= "detector_total_impressions.sql"
+        file_name = "detector_total_revenue.sql"
         try:
             from importlib_resources import files
             return files("queries").joinpath(file_name)
@@ -53,7 +53,7 @@ class TotalImpressionsDetector(BaseDetector):
 
         if self.kpi_value is not None:
             self.description = (
-                f"Hourly impressions percentage = {self.kpi_value:.2f}% "
+                f"Hourly revenue percentage = {self.kpi_value:.2f}% "
                 f"(threshold = {self.threshold}%)"
             )
         else:

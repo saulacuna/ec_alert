@@ -1,4 +1,4 @@
-from mattermost_notifier.notifier import MattermostNotifier
+from ec_alert.mattermost_notifier.notifier import MattermostNotifier
 
 if __name__ == "__main__":
     notifier = MattermostNotifier()

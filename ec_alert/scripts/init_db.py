@@ -1,4 +1,4 @@
-from db_models.models import Base
+from ec_alert.db_models import Base
 from db_connectors import mysql
 
 if __name__ == "__main__":
