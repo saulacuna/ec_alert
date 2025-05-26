@@ -1,4 +1,4 @@
-from alert.alert_manager import AlertManager
+from ec_alert.alert.alert_manager import AlertManager
 import logging
 
 for handler in logging.root.handlers[:]:

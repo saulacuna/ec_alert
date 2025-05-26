@@ -1,0 +1,62 @@
+image: silverlogic/python3.8
+
+stages:
+  - test
+  - deploy
+
+test:
+  stage: test
+  only:
+    - main
+  when: manual
+  before_script:
+    - apt-get update -qq
+    - apt-get install git
+    - /usr/local/bin/python -m pip install --upgrade pip
+  script:
+    - echo "Testing airflow prod package installation dependencies..."
+    - >
+        IFS=',' read -ra VARIABLE_NAMES <<< "$DEPLOY_TOKEN_LIST";
+        for VARIABLE_NAME in "${VARIABLE_NAMES[@]}"; do
+          PACKAGE_NAME=$(PACKAGE_NAME=${VARIABLE_NAME#*_}; echo ${PACKAGE_NAME#*_})
+          if [ -z "${!VARIABLE_NAME}" ]; then
+            echo "Error: $VARIABLE_NAME is not set!";
+            exit 1;
+          elif [ "${PACKAGE_NAME}" != "${CI_PROJECT_NAME^^}" ]; then
+            echo "Installing package $PACKAGE_NAME";
+            pip install ${!VARIABLE_NAME} > /dev/null;
+          fi
+        done
+    - pip check
+    - echo "Airflow prod package installation dependencies tested!"
+deploy:
+  stage: deploy  
+  only:
+    - main
+  when: manual
+  before_script:
+    - echo "Preparing access."
+    - apt-get update -qq
+    - apt-get install -qq rsync
+    - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client git -y )'
+    - eval $(ssh-agent -s)
+    - cat "$AIRFLOW_SERVER_RSA" | tr -d ' ' | base64 --decode | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan $AIRFLOW_SERVER_IP >> ~/.ssh/known_hosts
+    - chmod 644 ~/.ssh/known_hosts
+    - echo "Access ready."
+
+  script:
+    - echo "Installing package..."
+    - readarray -t container_list <<< "$(ssh "$AIRFLOW_SERVER_USER"@"$AIRFLOW_SERVER_IP" "docker ps -a --format '{{ .Names }}' | grep \"$AIRFLOW_PREFIX_WORKER_NAME\"")";
+      for container in "${container_list[@]}"; do
+        echo "Updating $container";
+        ssh $AIRFLOW_SERVER_USER@$AIRFLOW_SERVER_IP "docker exec -u airflow -i $container sh -c 'pip install --no-cache-dir --force-reinstall git+$CI_REPOSITORY_URL '";
+      done
+    - echo "Package updated!"
+
+  after_script:
+    - echo "Before removing .ssh directory"
+    - if [ -d ~/.ssh ] ; then rm -rf ~/.ssh; fi
+    - echo "After removing .ssh directory"
