@@ -36,8 +36,8 @@ class BaseDetector(ABC):
         self.triggered = None
         self.notify_channel = kwargs.get("channel")
 
-        if not isinstance(self.threshold, numbers.Real):
-            raise ValueError(f"Threshold must be a real number. Got: {self.threshold}")
+        if not isinstance(self.threshold, (numbers.Real, dict)):
+            raise ValueError(f"Threshold must be a real number or dict. Got: {self.threshold}")
 
     @abstractmethod
     def evaluate(self) -> Dict:
