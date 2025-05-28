@@ -1,115 +1,143 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Optional, Dict
-import numbers
+from typing import Optional, Dict, List
 from pathlib import Path
+
+from ec_alert.utils.detector_config import DetectorConfig
+from ec_alert.utils.alert_result import AlertResult
+
 
 @dataclass
 class BaseDetector(ABC):
     """
-    Abstract detector class with structured attributes and validation logic.
-
-    Configuration expected in the "config" dictionary:
-        - threshold: float, value to compare KPI against
-        - query_path: str, path to SQL file
-        - query_description: str, optional explanation
-        - channel: str, optional name of Mattermost channel for alerts
+    Abstract base detector with unified config and alert logic.
     """
 
     name: str = ""
-    description: str = ""
-    threshold: float = 0.0
     kpi_value: Optional[float] = None
-    visualization_link: Optional[str] = None
     triggered: Optional[bool] = None
-    notify_channel: Optional[str] = None
-    config: Dict = field(default_factory=dict)
+    config: DetectorConfig = field(init=False)
 
     def __init__(self, **kwargs):
-        self.config = kwargs
-
-        self.name = kwargs.get("name", "")
-        self.description = kwargs.get("description", "")
-        self.threshold = kwargs.get("threshold", 0.0)
+        """
+        Initializes the base detector with parsed DetectorConfig.
+        """
+        self.name = kwargs.get("name", self.__class__.__name__)
         self.kpi_value = None
-        self.visualization_link = None
         self.triggered = None
-        self.notify_channel = kwargs.get("channel")
-
-        if not isinstance(self.threshold, (numbers.Real, dict)):
-            raise ValueError(f"Threshold must be a real number or dict. Got: {self.threshold}")
+        self.config = DetectorConfig(kwargs, detector_class=self.__class__.__name__)
 
     @abstractmethod
-    def evaluate(self) -> Dict:
+    def evaluate(self) -> List[Dict]:
         """
-        Executes the detector logic and updates the attributes:
-            - self.kpi_value
-            - self.triggered
-            - self.description
-            - self.visualization_link
+        Executes the detector logic and returns one or more alerts.
 
         Returns:
-            Dict with the following keys:
-                - triggered (bool)
-                - description (str)
-                - kpi_value (float)
-                - threshold (float)
-                - visualization_link (str)
-                - channel (str, optional)
+            List[Dict]: List of AlertResult dictionaries.
         """
         pass
 
-    @staticmethod
-    def get_local_query_path(filename: str) -> str:
+    @abstractmethod
+    def get_default_query_filename(self) -> str:
         """
-        Returns the absolute path to the SQL query file in the local filesystem.
-        """
-        base = Path(__file__).resolve().parent.parent / "queries"
-        return str(base / filename)
-
-    def to_result(self) -> Dict:
-        """
-        Returns the result in standard format.
+        Must return the name of the detector's SQL file.
+        Example:
+            return "detector_total_impressions.sql"
 
         Returns:
-            Dict containing all the detector fields.
+            str: SQL filename.
         """
-        return {
-            "triggered": self.triggered,
-            "description": self.description,
-            "kpi_value": self.kpi_value,
-            "threshold": self.threshold,
-            "visualization_link": self.visualization_link,
-            "channel": self.notify_channel
-        }
+        raise NotImplementedError("Subclasses must implement get_default_query_filename()")
 
-    def get_default_query_path(self) -> str:
-        """
-        Should be overridden by each detector to provide a default query path.
-        """
-        raise NotImplementedError("Subclasses must implement get_default_query_path()")
-
+    @abstractmethod
     def get_default_visualization_link(self) -> str:
         """
-        Should be overridden to provide a default visualization link.
+        Must return the default visualization dashboard link.
+
+        Returns:
+            str: Full URL to Grafana or similar.
         """
         raise NotImplementedError("Subclasses must implement get_default_visualization_link()")
 
-    def get_query_path(self) -> Path:
-        """
-        Returns the absolute path to the SQL query file.
-        Uses the default if not provided in config.
-        """
-        query_rel_path = self.get_default_query_path()
-        base_dir = Path(__file__).resolve().parent.parent
-        return (base_dir / query_rel_path).resolve()
-
     def load_query(self) -> str:
         """
-        Loads SQL content from the configured path.
-        Raises if the file does not exist.
+        Loads SQL content using config path or derived default.
+
+        Returns:
+            str: SQL query string.
         """
-        path = self.get_query_path()
+        filename = self.config.query_path or self.get_default_query_filename()
+        path = self.resolve_query_path(filename)
         if not path.exists():
             raise FileNotFoundError(f"Query file not found: {path}")
         return path.read_text(encoding="utf-8")
+
+    def get_local_query_path(self, filename: str) -> Path:
+        """
+        Returns the absolute path to a SQL file in the local dev filesystem.
+
+        Args:
+            filename (str): SQL file name.
+
+        Returns:
+            Path: Resolved full path to the file.
+        """
+        filename = Path(filename).name
+        base = Path(__file__).resolve().parent.parent / "queries"
+        return (base / filename).resolve()
+
+    def resolve_query_path(self, filename: str) -> Path:
+        """
+        Resolves SQL file path, supporting both local and packaged installations.
+
+        Args:
+            filename (str): SQL file name.
+
+        Returns:
+            Path: Resolved query file path.
+        """
+        filename = Path(filename).name
+        try:
+            from importlib_resources import files
+            return files("queries").joinpath(filename)
+        except (ImportError, ModuleNotFoundError):
+            return self.get_local_query_path(filename)
+
+    def build_alerts_from_rows(
+        self,
+        rows: List[dict],
+        *,
+        key_field: str,
+        value_field: str,
+        description_template: str
+    ) -> List[Dict]:
+        """
+        Helper to build AlertResult dicts from SQL result rows.
+
+        Args:
+            rows (List[dict]): SQL result rows.
+            key_field (str): Field used to segment thresholds.
+            value_field (str): Field with the KPI value.
+            description_template (str): Markdown template using {key}, {value}, {threshold}.
+
+        Returns:
+            List[Dict]: AlertResult dictionaries (one per violated threshold).
+        """
+        thresholds = self.config.threshold_config
+        common = {
+            "visualization_link": self.config.visualization_link or self.get_default_visualization_link(),
+            "channel": self.config.channel,
+        }
+
+        return [
+            AlertResult.from_row_dict(
+                row,
+                threshold=thresholds.get(row[key_field]),
+                key_field=key_field,
+                value_field=value_field,
+                description_template=description_template,
+                **common
+            ).to_dict()
+            for row in rows
+            if float(row[value_field]) < thresholds.get(row[key_field])
+        ]

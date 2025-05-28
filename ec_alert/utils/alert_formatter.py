@@ -1,0 +1,54 @@
+from mattermost.alert import Alert
+from mattermost.attachment import Attachment
+from datetime import datetime
+
+
+def build_alert_payload(alert_data: dict) -> Alert:
+    """
+    Constructs a Mattermost Alert object from a dictionary of alert data.
+    Ensures robust formatting with defaults and emojis for clarity.
+
+    Expected alert_data keys:
+        - detector_class (str)
+        - description (str)
+        - kpi_value (float or str)
+        - threshold (float or str)
+        - visualization_link (str)
+        - channel (str)
+    """
+    channel = alert_data.get("channel", "general")
+    detector_name = alert_data.get("detector_class", "UnknownDetector")
+
+    alert = Alert(
+        text=f"🚨 **ALERT from `{detector_name}`**",
+        channel=channel,
+        response_type="in_channel",
+        username="ec_alert_bot",
+        icon_url="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Alert_icon.svg/2048px-Alert_icon.svg.png"
+    )
+
+    description = alert_data.get("description", "No description available.")
+    title = f"📉 KPI deviation detected"
+
+    attachment = Attachment(title=title)
+    attachment.text = description or "No description available"
+
+    attachment.add_field_by_values("Detector", detector_name, short=True)
+    attachment.add_field_by_values(
+        "KPI Value", str(alert_data.get("kpi_value", "N/A")), short=True
+    )
+    attachment.add_field_by_values(
+        "Threshold", str(alert_data.get("threshold", "N/A")), short=True
+    )
+    attachment.add_field_by_values(
+        "Execution Time",
+        datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        short=True
+    )
+
+    if alert_data.get("visualization_link"):
+        attachment.add_field_by_values("Visualization", alert_data["visualization_link"], short=False)
+        attachment.titleLink = alert_data["visualization_link"]
+
+    alert.add_attachment(attachment)
+    return alert

@@ -23,10 +23,11 @@ class AlertManager:
         """
         with self.engine.connect() as conn:
             result = conn.execute(text("""
-                SELECT *
-                FROM alerts.alert
-                WHERE launched IS NULL
-                ORDER BY ts
+            SELECT d.detector_class, a.*
+            FROM alerts.alert a
+            JOIN alerts.detector d ON a.detector_id = d.id
+            WHERE a.launched IS NULL
+            ORDER BY a.ts
             """)).mappings().fetchall()
         logging.info(f"🔔 Found {len(result)} pending alerts.")
         return result
@@ -51,6 +52,7 @@ class AlertManager:
         alerts = self.get_pending_alerts()
         for alert in alerts:
             payload = {
+                "detector_class": alert["detector_class"],
                 "description": alert["description"],
                 "kpi_value": alert["kpi_value"],
                 "threshold": alert["threshold"],
