@@ -35,7 +35,7 @@ class TotalRevenueDetector(BaseDetector):
         result = self.fetch_query_results(fetch="one")
 
         if not result or not isinstance(result[0], dict) or "percentage" not in result[0]:
-            return result  # Already wrapped AlertResult on failure
+            return result
 
         percentage = float(result[0]["percentage"])
         self.kpi_value = percentage

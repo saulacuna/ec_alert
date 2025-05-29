@@ -56,8 +56,16 @@ class DetectorConfig:
         return self._raw.get(key, default)
 
     def __getitem__(self, key: str) -> Any:
-        """Enable dictionary-style access for IDE autocompletion."""
-        return self._raw.get(key)
+        """
+        Enables dictionary-style access to the raw configuration.
+
+        Args:
+            key (str): The key to retrieve from the raw configuration.
+
+        Returns:
+            Any: The value associated with the given key in the raw configuration,
+            or None if the key does not exist.
+        """
 
     def __repr__(self) -> str:
         return f"<DetectorConfig class={self._class_name} config={self._raw}>"
