@@ -1,63 +1,60 @@
 from typing import List, Dict
 from ec_alert.detectors.base import BaseDetector
-from db_connectors import mysql
-from sqlalchemy import text
-from ec_alert.utils.alert_result import AlertResult
+from ec_alert.alert.alert_result import AlertResult
 
 
 class RobaImpressionsDetector(BaseDetector):
     """
-    Detector for ROBA campaign impressions per site_type_device.
+    Detector for daily 'roba' impressions per section (percentage-based threshold).
+
+    Description:
+        Checks the daily percentage of 'roba' ad impressions per editorial section,
+        and alerts when values fall below the threshold.
+
+    Attributes:
+        default_query_filename (str): SQL file to be executed.
+        default_visualization_link (str): Grafana visualization panel URL.
+        default_database_name (str): Database used for querying.
     """
 
-    def get_default_query_filename(self) -> str:
-        return "detector_roba_impressions.sql"
+    default_query_filename = "detector_roba_impressions.sql"
+    default_visualization_link = "https://elconfidencial.grafana.net/d/bee4ef2mrrdhce/dfp"
+    default_database_name = "reporting_sre"
 
-    def get_default_visualization_link(self) -> str:
-        return "https://elconfidencial.grafana.net/d/bee4ef2mrrdhce/dfp"
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.name = "Roba Impressions by Section"
 
     def evaluate(self) -> List[Dict]:
-        self.name = "Daily ROBA Impressions Detector"
-        self.kpi_value = None
-        self.triggered = None
+        """
+        Executes the roba impressions query and evaluates thresholds.
 
-        try:
-            with mysql.start("reporting_sre").connect() as conn:
-                query = self.load_query()
-                result = conn.execute(text(query)).mappings().fetchall()
-        except Exception as e:
-            return [AlertResult(
-                triggered=True,
-                description=f"Query execution failed: {e}",
-                threshold=self.config.threshold(),
-                channel=self.config.channel,
-                visualization_link=self.config.visualization_link or self.get_default_visualization_link()
-            ).to_dict()]
+        Returns:
+            List[Dict]: One alert per section violating the threshold.
+        """
+        rows = self.fetch_query_results()
+        if not rows or not isinstance(rows[0], dict):
+            return rows
 
         alerts = self.build_alerts_from_rows(
-            result,
+            rows,
             key_field="site_type_device",
             value_field="percentage",
-            description_template="Low ROBA impressions for **{key}**: {value:.1f}% < threshold {threshold}%"
+            description_template="**{key}** has percentage = {value:.2f}% (threshold = {threshold}%)"
         )
 
         if alerts:
+            self.triggered = True
             return alerts
 
-        thresholds = self.config.threshold_config
-        non_triggered = [
-            float(row["percentage"])
-            for row in result
-            if float(row["percentage"]) >= thresholds.get(row["site_type_device"])
-        ]
-
-        lowest = min(non_triggered, default=None)
+        self.triggered = False
+        self.kpi_value = None
 
         return [AlertResult(
             triggered=False,
-            description="All ROBA impressions are above threshold.",
-            kpi_value=lowest,
-            threshold=thresholds.default,
+            description="✅ All device-site combinations are above threshold.",
+            kpi_value=None,
+            threshold=self.config.threshold(),
             visualization_link=self.config.visualization_link or self.get_default_visualization_link(),
             channel=self.config.channel
         ).to_dict()]

@@ -5,6 +5,7 @@ from ec_alert.detectors import DETECTOR_CLASSES
 from db_connectors import mysql
 from croniter import croniter
 from datetime import datetime
+from ec_alert.utils.json_utils import sanitize_json
 
 
 class DetectorManager:
@@ -89,7 +90,7 @@ class DetectorManager:
             results = [results]
 
         for result in results:
-            logging.info(f"Result for {class_name}: {json.dumps(result, indent=2)}")
+            logging.info(f"Result for {class_name}: {json.dumps(sanitize_json(result), indent=2)}")
 
             if result.get("triggered"):
                 logging.warning(f"⚠️ Triggered: inserting alert for detector ID {detector_id} -> {class_name}")
@@ -129,3 +130,4 @@ class DetectorManager:
                 "notify_channel": result.get("channel")
             })
         logging.info(f"✅ Alert inserted for detector ID {detector_id}")
+

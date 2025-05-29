@@ -2,7 +2,7 @@ import logging
 import os
 import yaml
 from dotenv import load_dotenv
-from ec_alert.utils.alert_formatter import build_alert_payload
+from ec_alert.alert.alert_formatter import build_alert_payload
 
 ENV_PATH = os.getenv("ECPY_CRED_PATH", "./config/config.yml")
 load_dotenv()

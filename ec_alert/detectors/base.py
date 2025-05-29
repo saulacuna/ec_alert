@@ -3,8 +3,10 @@ from dataclasses import dataclass, field
 from typing import Optional, Dict, List
 from pathlib import Path
 
-from ec_alert.utils.detector_config import DetectorConfig
-from ec_alert.utils.alert_result import AlertResult
+from ec_alert.detectors.detector_config import DetectorConfig
+from ec_alert.alert.alert_result import AlertResult
+from sqlalchemy import text
+from db_connectors import mysql
 
 
 @dataclass
@@ -37,27 +39,79 @@ class BaseDetector(ABC):
         """
         pass
 
-    @abstractmethod
     def get_default_query_filename(self) -> str:
         """
-        Must return the name of the detector's SQL file.
-        Example:
-            return "detector_total_impressions.sql"
+        Returns the default SQL filename declared in the subclass.
 
         Returns:
             str: SQL filename.
-        """
-        raise NotImplementedError("Subclasses must implement get_default_query_filename()")
 
-    @abstractmethod
+        Raises:
+            NotImplementedError: If the subclass has not defined `default_query_filename`.
+        """
+        if not hasattr(self.__class__, "default_query_filename"):
+            raise NotImplementedError("Subclasses must define `default_query_filename` as a class attribute.")
+        return self.__class__.default_query_filename
+
+
     def get_default_visualization_link(self) -> str:
         """
-        Must return the default visualization dashboard link.
+        Returns the default visualization link declared in the subclass.
 
         Returns:
-            str: Full URL to Grafana or similar.
+            str: Visualization URL.
+
+        Raises:
+            NotImplementedError: If the subclass has not defined `default_visualization_link`.
         """
-        raise NotImplementedError("Subclasses must implement get_default_visualization_link()")
+        if not hasattr(self.__class__, "default_visualization_link"):
+            raise NotImplementedError("Subclasses must define `default_visualization_link` as a class attribute.")
+        return self.__class__.default_visualization_link
+
+    def get_database_name(self) -> str:
+        """
+        Returns the default database name declared in the subclass.
+
+        Returns:
+            str: Database name.
+
+        Raises:
+            NotImplementedError: If the subclass has not defined `default_database_name`.
+        """
+        value = getattr(self, "default_database_name", None)
+        if value is None:
+            raise NotImplementedError("Subclasses must implement `default_database_name` as a class attribute.")
+        return value
+
+
+    def fetch_query_results(self, fetch: str = "all") -> List[Dict]:
+        """
+        Executes the detector's SQL query and returns the results safely.
+
+        Args:
+            fetch (str): Either 'all' or 'one', depending on expected results.
+
+        Returns:
+            List[Dict]: List of rows (or single row wrapped in list if fetch='one').
+
+        Raises:
+            Returns an AlertResult wrapped in a list if execution fails.
+        """
+        try:
+            with mysql.start(self.get_database_name()).connect() as conn:
+                query = self.load_query()
+                result_proxy = conn.execute(text(query)).mappings()
+                rows = [dict(result_proxy.fetchone())] if fetch == "one" else [dict(row) for row in
+                                                                               result_proxy.fetchall()]
+                return rows
+        except Exception as e:
+            return [AlertResult(
+                triggered=True,
+                description=f"Query execution failed: {e}",
+                threshold=self.config.threshold(),
+                channel=self.config.channel,
+                visualization_link=self.config.visualization_link or self.get_default_visualization_link()
+            ).to_dict()]
 
     def load_query(self) -> str:
         """

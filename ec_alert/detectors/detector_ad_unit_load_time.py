@@ -1,71 +1,70 @@
 from typing import List, Dict
 from ec_alert.detectors.base import BaseDetector
-from db_connectors import mysql
-from sqlalchemy import text
-from ec_alert.utils.alert_result import AlertResult
+from ec_alert.alert.alert_result import AlertResult
 
 
 class AdUnitLoadTimeDetector(BaseDetector):
     """
     Detector for ad unit load times exceeding 2 seconds per device + ad_unit combination.
+
+    Description:
+        Evaluates the percentage of slow ad loads (≥2s) grouped by device category and ad unit hierarchy.
+        Triggers an alert if any combination is below the configured threshold.
+
+    Attributes:
+        default_query_filename (str): SQL file used for retrieving data.
+        default_visualization_link (str): Grafana panel for monitoring load times per ad unit.
+        default_database_name (str): Target database used for query execution.
     """
+    default_query_filename = "detector_ad_unit_load_time.sql"
+    default_visualization_link = "https://elconfidencial.grafana.net/d/bee4ef2mrrdhce/dfp"
+    default_database_name = "reporting_sre"
 
-    def get_default_query_filename(self) -> str:
-        return "detector_ad_unit_load_time.sql"
-
-    def get_default_visualization_link(self) -> str:
-        return "https://elconfidencial.grafana.net/d/bee4ef2mrrdhce/dfp"
+    def __init__(self, **kwargs):
+        """
+        Initializes the AdunitLoadTimeDetector with custom name and config.
+        """
+        super().__init__(**kwargs)
+        self.name = "Ad Unit Load Time ≥2s"
 
     def evaluate(self) -> List[Dict]:
-        self.name = "Ad Unit Load Time ≥2s"
-        self.kpi_value = None
-        self.triggered = None
+        """
+        Executes the load time query and evaluates each device-adunit pair against the threshold.
 
-        try:
-            with mysql.start("reporting_sre").connect() as conn:
-                query = self.load_query()
-                result = conn.execute(text(query)).mappings().fetchall()
-        except Exception as e:
-            return [AlertResult(
-                triggered=True,
-                description=f"Query execution failed: {e}",
-                threshold=self.config.threshold(),
-                channel=self.config.channel,
-                visualization_link=self.config.visualization_link or self.get_default_visualization_link()
-            ).to_dict()]
-
-        thresholds = self.config.threshold_config
+        Returns:
+            List[Dict]: List of AlertResult dicts for combinations violating the threshold,
+                        or one non-triggered result if all are within acceptable limits.
+        """
+        rows = self.fetch_query_results()
+        if not rows or not isinstance(rows[0], dict):
+            return rows
 
         alerts = [
             AlertResult.from_row_dict(
                 row,
-                threshold=thresholds.get(row["device_ad_unit"]),
+                threshold=self.config.threshold_config.get(row["device_ad_unit"]),
                 key_field="device_ad_unit",
                 value_field="percentage",
-                description_template="Slow loads for **{key}**: {value:.1f}% ≥ threshold {threshold}%",
+                description_template="⏱️ Slow loads for **{key}**: {value:.1f}% ≥ threshold {threshold}%",
                 visualization_link=self.config.visualization_link or self.get_default_visualization_link(),
                 channel=self.config.channel
             ).to_dict()
-            for row in result
-            if float(row["percentage"]) >= thresholds.get(row["device_ad_unit"])
+            for row in rows
+            if float(row["percentage"]) >= self.config.threshold_config.get(row["device_ad_unit"])
         ]
+
         if alerts:
+            self.triggered = True
             return alerts
 
-        thresholds = self.config.threshold_config
-        non_triggered = [
-            float(row["percentage"])
-            for row in result
-            if float(row["percentage"]) >= thresholds.get(row["device_ad_unit"])
-        ]
-
-        lowest = min(non_triggered, default=None)
+        self.triggered = False
+        self.kpi_value = None
 
         return [AlertResult(
             triggered=False,
-            description="All ad units are loading below threshold levels.",
-            kpi_value=lowest,
-            threshold=thresholds.default,
+            description="✅ All ad units are loading below threshold levels.",
+            kpi_value=None,
+            threshold=self.config.threshold(),
             visualization_link=self.config.visualization_link or self.get_default_visualization_link(),
             channel=self.config.channel
         ).to_dict()]

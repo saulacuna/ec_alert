@@ -16,15 +16,6 @@ class DetectorConfig:
         query_path (str): SQL path from config or derived from class name.
         visualization_link (Optional[str]): Dashboard link if defined in config.
         threshold_config (ThresholdConfig): Encapsulated threshold logic.
-
-    Args:
-        raw_config (dict): Raw configuration from the DB (alerts.detector.config).
-        detector_class (str): Class name of the detector (used to derive query path).
-        default_threshold (float): Used if threshold not present in config.
-
-    Example:
-        config = DetectorConfig(config_dict, detector_class="TotalRevenueDetector")
-        threshold = config.threshold("some_key")
     """
 
     def __init__(self, raw_config: Dict[str, Any], detector_class: str, default_threshold: float = 100.0) -> None:
