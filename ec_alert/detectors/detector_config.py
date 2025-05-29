@@ -1,4 +1,3 @@
-import re
 from typing import Optional, Dict, Any
 
 from ec_alert.detectors.threshold_config import ThresholdConfig
@@ -54,18 +53,6 @@ class DetectorConfig:
             Any: Value from config or default.
         """
         return self._raw.get(key, default)
-
-    def __getitem__(self, key: str) -> Any:
-        """
-        Enables dictionary-style access to the raw configuration.
-
-        Args:
-            key (str): The key to retrieve from the raw configuration.
-
-        Returns:
-            Any: The value associated with the given key in the raw configuration,
-            or None if the key does not exist.
-        """
 
     def __repr__(self) -> str:
         return f"<DetectorConfig class={self._class_name} config={self._raw}>"
