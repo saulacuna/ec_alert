@@ -27,10 +27,10 @@ class MegaImpressionsDetector(BaseDetector):
 
     def evaluate(self) -> List[Dict]:
         """
-        Executes the mega impressions query and compares against thresholds.
+        Evaluates rows grouped by key_field against thresholds.
 
         Returns:
-            List[Dict]: Alert results for sections that violate the threshold.
+            List[Dict]: AlertResult dicts for threshold violations or a single OK result.
         """
         rows = self.fetch_query_results()
         if not rows or not isinstance(rows[0], dict):
@@ -43,18 +43,17 @@ class MegaImpressionsDetector(BaseDetector):
             description_template="**{key}** has percentage = {value:.2f}% (threshold = {threshold}%)"
         )
 
-        if alerts:
-            self.triggered = True
-            return alerts
+        self.triggered = bool(alerts)
 
-        self.triggered = False
-        self.kpi_value = None
+        if not alerts:
+            self.kpi_value = None
+            alerts = [AlertResult(
+                triggered=False,
+                description="✅ All combinations are above threshold.",
+                kpi_value=None,
+                threshold=self.config.threshold(),
+                visualization_link=self.config.visualization_link or self.get_default_visualization_link(),
+                channel=self.config.channel
+            ).to_dict()]
 
-        return [AlertResult(
-            triggered=False,
-            description="✅ All device-site combinations are above threshold.",
-            kpi_value=None,
-            threshold=self.config.threshold(),
-            visualization_link=self.config.visualization_link or self.get_default_visualization_link(),
-            channel=self.config.channel
-        ).to_dict()]
+        return alerts

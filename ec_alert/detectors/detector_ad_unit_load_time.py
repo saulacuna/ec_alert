@@ -53,14 +53,9 @@ class AdUnitLoadTimeDetector(BaseDetector):
             if float(row["percentage"]) >= self.config.threshold_config.get(row["device_ad_unit"])
         ]
 
-        if alerts:
-            self.triggered = True
-            return alerts
+        self.triggered = bool(alerts)
 
-        self.triggered = False
-        self.kpi_value = None
-
-        return [AlertResult(
+        return alerts if alerts else [AlertResult(
             triggered=False,
             description="✅ All ad units are loading below threshold levels.",
             kpi_value=None,
