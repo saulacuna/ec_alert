@@ -1,3 +1,4 @@
+from .detector_loading_time_by_device import LoadingTimeByDeviceDetector
 from .detector_total_impressions import TotalImpressionsDetector
 from .detector_total_revenue import TotalRevenueDetector
 from .detector_mega_impressions import MegaImpressionsDetector
@@ -10,4 +11,5 @@ DETECTOR_CLASSES = {
     "MegaImpressionsDetector": MegaImpressionsDetector,
     "RobaImpressionsDetector": RobaImpressionsDetector,
     "AdUnitLoadTimeDetector": AdUnitLoadTimeDetector,
+    "LoadingTimeByDeviceDetector": LoadingTimeByDeviceDetector,
 }
