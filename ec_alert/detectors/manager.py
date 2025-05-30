@@ -5,6 +5,7 @@ from ec_alert.detectors import DETECTOR_CLASSES
 from db_connectors import mysql
 from croniter import croniter
 from datetime import datetime
+from ec_alert.utils.json_utils import sanitize_json
 
 
 class DetectorManager:
@@ -83,15 +84,19 @@ class DetectorManager:
         DetectorClass = DETECTOR_CLASSES[class_name]
         detector = DetectorClass(**config)
 
-        result = detector.evaluate()
+        results = detector.evaluate()
 
-        logging.info(f"Result for {class_name}: {json.dumps(result, indent=2)}")
+        if isinstance(results, dict):
+            results = [results]
 
-        if result.get("triggered"):
-            logging.warning(f"⚠️ Triggered: inserting alert for detector ID {detector_id} -> {class_name}")
-            self.insert_alert(detector_id, result)
-        else:
-            logging.info(f"✅ Not triggered: no alert for detector ID {detector_id} -> {class_name}")
+        for result in results:
+            logging.info(f"Result for {class_name}: {json.dumps(sanitize_json(result), indent=2)}")
+
+            if result.get("triggered"):
+                logging.warning(f"⚠️ Triggered: inserting alert for detector ID {detector_id} -> {class_name}")
+                self.insert_alert(detector_id, result)
+            else:
+                logging.info(f"✅ Not triggered: no alert for detector ID {detector_id} -> {class_name}")
 
     def insert_alert(self, detector_id, result):
         """
@@ -125,3 +130,4 @@ class DetectorManager:
                 "notify_channel": result.get("channel")
             })
         logging.info(f"✅ Alert inserted for detector ID {detector_id}")
+

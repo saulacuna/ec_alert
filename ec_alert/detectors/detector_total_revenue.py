@@ -1,64 +1,57 @@
+from typing import List, Dict
 from ec_alert.detectors.base import BaseDetector
-from db_connectors import mysql
-from ec_alert.detectors.threshold_config import ThresholdConfig
+from ec_alert.alert.alert_result import AlertResult
 
 
 class TotalRevenueDetector(BaseDetector):
     """
-    Detector for evaluating the hourly total revenue percentage.
+    Detector for total hourly revenue (percentage-based threshold).
 
-    Reads a predefined SQL query from file and checks whether
-    the current percentage of revenue is below or equal to the threshold.
+    Description:
+        Checks the percentage of hourly revenue compared to the historical average.
+        If the value is below the defined threshold, it triggers an alert.
 
-    Returns:
-        dict: standardized output with:
-            - triggered (bool): if the KPI value is under threshold
-            - description (str): human-readable explanation
-            - kpi_value (float): actual KPI from DB
-            - threshold (float): configured threshold
-            - visualization_link (str): optional link to Grafana or similar
+    Attributes:
+        default_query_filename (str): SQL file to be executed.
+        default_visualization_link (str): Grafana panel URL for visual reference.
+        default_database_name (str): Target database for query execution.
     """
 
-    def get_default_query_path(self):
-        file_name = "detector_total_revenue.sql"
-        try:
-            from importlib_resources import files
-            return files("queries").joinpath(file_name)
-        except (ImportError, ModuleNotFoundError):
-            return self.get_local_query_path(file_name)
+    default_query_filename = "detector_total_revenue.sql"
+    default_visualization_link = "https://elconfidencial.grafana.net/d/bee4ef2mrrdhce/dfp"
+    default_database_name = "reporting_sre"
 
-    def get_default_visualization_link(self):
-        return "https://elconfidencial.grafana.net/d/bee4ef2mrrdhce/dfp"
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.name = "Hourly Total Revenue Detector"
 
-    def evaluate(self):
-        engine = mysql.start(db_name="reporting_sre")
-        try:
-            query = self.load_query()
-        except Exception as e:
-            self.triggered = True
-            self.description = str(e)
-            return self.to_result()
+    def evaluate(self) -> List[Dict]:
+        """
+        Executes the revenue query and evaluates KPI against threshold.
 
-        with engine.connect() as conn:
-            result = conn.execute(query).fetchone()
+        Returns:
+            List[Dict]: A single AlertResult as dictionary.
+        """
+        result = self.fetch_query_results(fetch="one")
 
-        percentage = result["percentage"] if result and "percentage" in result else None
-        self.kpi_value = float(percentage) if percentage is not None else None
+        if not result or not isinstance(result[0], dict) or "percentage" not in result[0]:
+            return result
 
-        thresholds = ThresholdConfig(self.config.get("threshold", 100))
-        threshold_value = thresholds.get()
+        percentage = float(result[0]["percentage"])
+        self.kpi_value = percentage
+        threshold_value = self.config.threshold()
 
-        self.threshold = threshold_value
-        self.triggered = self.kpi_value is not None and self.kpi_value <= self.threshold
+        self.triggered = percentage <= threshold_value
+        description = (
+            f"**Hourly revenue** percentage = {percentage:.2f}% "
+            f"(threshold = {threshold_value}%)"
+        )
 
-        if self.kpi_value is not None:
-            self.description = (
-                f"Hourly revenue percentage = {self.kpi_value:.2f}% "
-                f"(threshold = {self.threshold}%)"
-            )
-        else:
-            self.description = "No KPI value retrieved."
-
-        self.visualization_link = self.config.get("visualization_link") or self.get_default_visualization_link()
-
-        return self.to_result()
+        return [AlertResult(
+            triggered=self.triggered,
+            description=description,
+            kpi_value=percentage,
+            threshold=threshold_value,
+            visualization_link=self.config.visualization_link or self.get_default_visualization_link(),
+            channel=self.config.channel
+        ).to_dict()]
