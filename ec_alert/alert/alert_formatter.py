@@ -20,7 +20,7 @@ def build_alert_payload(alert_data: dict) -> Alert:
     detector_name = alert_data.get("detector_class", "UnknownDetector")
 
     alert = Alert(
-        text=f"🚨 **ALERT from `{detector_name}`**",
+        text=f":ec_alert: **ALERT from `{detector_name}`**",
         channel=channel,
         response_type="in_channel",
         username="ec_alert_bot",
