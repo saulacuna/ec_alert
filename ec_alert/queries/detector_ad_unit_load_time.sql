@@ -18,7 +18,9 @@ GROUP BY
   DATE(date),
   CONCAT(device_category, "_", ad_unit_1, "_", ad_unit_2)
 HAVING
-  device_ad_unit IS NOT NULL
+  device_ad_unit IS NOT NULL and
+  device_ad_unit not like 'Feature phone%' and
+  device_ad_unit not like 'Connected TV%'
 ORDER BY
   day DESC,
   percentage DESC,
