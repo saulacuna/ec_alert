@@ -19,6 +19,7 @@ class AdUnitLoadTimeDetector(BaseDetector):
     default_query_filename = "detector_ad_unit_load_time.sql"
     default_visualization_link = "https://elconfidencial.grafana.net/d/bee4ef2mrrdhce/dfp"
     default_database_name = "reporting_sre"
+    description: str = "Ad Unit Load Time ≥2s"
 
     def __init__(self, **kwargs):
         """
@@ -45,7 +46,7 @@ class AdUnitLoadTimeDetector(BaseDetector):
                 threshold=self.config.threshold_config.get(row["device_ad_unit"]),
                 key_field="device_ad_unit",
                 value_field="percentage",
-                description_template="⏱️ Slow loads for **{key}**: {value:.1f}% ≥ threshold {threshold}%",
+                description_template="**{key}**",
                 visualization_link=self.config.visualization_link or self.get_default_visualization_link(),
                 channel=self.config.channel
             ).to_dict()

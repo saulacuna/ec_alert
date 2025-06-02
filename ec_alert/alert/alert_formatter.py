@@ -28,12 +28,9 @@ def build_alert_payload(alert_data: dict) -> Alert:
     )
 
     description = alert_data.get("description", "No description available.")
-    title = f"📉 KPI deviation detected"
 
-    attachment = Attachment(title=title)
-    attachment.text = description or "No description available"
+    attachment = Attachment(title=f'📉 KPI deviation detected on {description}')
 
-    attachment.add_field_by_values("Detector", detector_name, short=True)
     attachment.add_field_by_values(
         "KPI Value", str(alert_data.get("kpi_value", "N/A")), short=True
     )

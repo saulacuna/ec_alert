@@ -20,6 +20,7 @@ class TotalRevenueDetector(BaseDetector):
     default_query_filename = "detector_total_revenue.sql"
     default_visualization_link = "https://elconfidencial.grafana.net/d/bee4ef2mrrdhce/dfp"
     default_database_name = "reporting_sre"
+    description: str = "Hourly revenue"
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -42,14 +43,10 @@ class TotalRevenueDetector(BaseDetector):
         threshold_value = self.config.threshold()
 
         self.triggered = percentage <= threshold_value
-        description = (
-            f"**Hourly revenue** percentage = {percentage:.2f}% "
-            f"(threshold = {threshold_value}%)"
-        )
 
         return [AlertResult(
             triggered=self.triggered,
-            description=description,
+            description=self.description,
             kpi_value=percentage,
             threshold=threshold_value,
             visualization_link=self.config.visualization_link or self.get_default_visualization_link(),
