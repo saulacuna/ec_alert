@@ -20,6 +20,7 @@ class MegaImpressionsDetector(BaseDetector):
     default_query_filename = "detector_mega_impressions.sql"
     default_visualization_link = "https://elconfidencial.grafana.net/d/bee4ef2mrrdhce/dfp"
     default_database_name = "reporting_sre"
+    desciption: str = "Mega Impressions by Section"
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -40,7 +41,7 @@ class MegaImpressionsDetector(BaseDetector):
             rows,
             key_field="site_type_device",
             value_field="percentage",
-            description_template="**{key}** has percentage = {value:.2f}% (threshold = {threshold}%)"
+            description_template="**{key}**"
         )
 
         self.triggered = bool(alerts)

@@ -19,6 +19,7 @@ class LoadingTimeByDeviceDetector(BaseDetector):
     default_query_filename = "detector_loading_time_by_device.sql"
     default_visualization_link = "https://elconfidencial.grafana.net/d/bee4ef2mrrdhce/dfp"
     default_database_name = "reporting_sre"
+    description: str = "Loading Time >2s by Device"
 
     def __init__(self, **kwargs):
         """
@@ -45,7 +46,7 @@ class LoadingTimeByDeviceDetector(BaseDetector):
                 threshold=self.config.threshold_config.get(row["device_category"]),
                 key_field="device_category",
                 value_field="percentage",
-                description_template="⏱️ Device **{key}** has {value:.1f}% loads >2s (threshold = {threshold}%)",
+                description_template="**{key}**",
                 visualization_link=self.config.visualization_link or self.get_default_visualization_link(),
                 channel=self.config.channel
             ).to_dict()
