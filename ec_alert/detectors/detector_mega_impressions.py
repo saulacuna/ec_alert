@@ -41,20 +41,17 @@ class MegaImpressionsDetector(BaseDetector):
             rows,
             key_field="site_type_device",
             value_field="percentage",
-            description_template="**{key}**"
+            description_template="{key}"
         )
 
         self.triggered = bool(alerts)
 
         if not alerts:
             self.kpi_value = None
-            alerts = [AlertResult(
+            alerts = [AlertResult.build(
                 triggered=False,
                 description="✅ All combinations are above threshold.",
-                kpi_value=None,
-                threshold=self.config.threshold(),
-                visualization_link=self.config.visualization_link or self.get_default_visualization_link(),
-                channel=self.config.channel
+                detector=self
             ).to_dict()]
 
         return alerts

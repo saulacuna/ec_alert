@@ -1,3 +1,4 @@
+import operator
 from typing import List, Dict
 from ec_alert.detectors.base import BaseDetector
 from ec_alert.alert.alert_result import AlertResult
@@ -40,27 +41,23 @@ class AdUnitLoadTimeDetector(BaseDetector):
         if not rows or not isinstance(rows[0], dict):
             return rows
 
-        alerts = [
-            AlertResult.from_row_dict(
-                row,
-                threshold=self.config.threshold_config.get(row["device_ad_unit"]),
-                key_field="device_ad_unit",
-                value_field="percentage",
-                description_template="**{key}**",
-                visualization_link=self.config.visualization_link or self.get_default_visualization_link(),
-                channel=self.config.channel
-            ).to_dict()
-            for row in rows
-            if float(row["percentage"]) >= self.config.threshold_config.get(row["device_ad_unit"])
-        ]
+        alerts = self.build_alerts_from_rows(
+            rows,
+            key_field="device_ad_unit",
+            value_field="percentage",
+            description_template="{key}",
+            comparator=operator.gt
+        )
+
 
         self.triggered = bool(alerts)
 
-        return alerts if alerts else [AlertResult(
-            triggered=False,
-            description="✅ All ad units are loading below threshold levels.",
-            kpi_value=None,
-            threshold=self.config.threshold(),
-            visualization_link=self.config.visualization_link or self.get_default_visualization_link(),
-            channel=self.config.channel
-        ).to_dict()]
+        if not alerts:
+            self.kpi_value = None
+            alerts = [AlertResult.build(
+                triggered=False,
+                description="✅ All ad units are within expected thresholds.",
+                detector=self
+            ).to_dict()]
+
+        return alerts

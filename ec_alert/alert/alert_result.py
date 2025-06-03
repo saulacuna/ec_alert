@@ -1,15 +1,32 @@
 from dataclasses import dataclass, asdict
-from typing import Optional
+from typing import Optional, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ec_alert.detectors.base import BaseDetector
 
 
 @dataclass
 class AlertResult:
+    """
+    Structured representation of a KPI alert result.
+
+    Attributes:
+        triggered (bool): Whether the alert condition was met.
+        description (str): Text explaining the context or KPI affected.
+        kpi_value (Optional[float]): Observed KPI value.
+        threshold (Optional[float]): Threshold used in evaluation.
+        visualization_link (Optional[str]): URL to monitoring panel.
+        channel (Optional[str]): Channel where the alert should be sent.
+        periodicity (Optional[str]): Inferred periodicity (e.g., hourly, daily).
+    """
     triggered: bool
     description: str
     kpi_value: Optional[float] = None
     threshold: Optional[float] = None
     visualization_link: Optional[str] = "N/A"
     channel: Optional[str] = "N/A"
+    periodicity: Optional[str] = None
+    evaluation_time: Optional[str] = None
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -43,4 +60,40 @@ class AlertResult:
             kpi_value=value,
             threshold=threshold,
             **kwargs
+        )
+
+    @staticmethod
+    def build(
+            *,
+            triggered: bool,
+            description: str,
+            kpi_value: Optional[float] = None,
+            threshold: Optional[float] = None,
+            detector: Optional["BaseDetector"] = None
+    ) -> "AlertResult":
+        """
+        Creates an AlertResult using detector defaults if provided.
+
+        Args:
+            triggered (bool): Whether alert was triggered.
+            description (str): Description or label.
+            kpi_value (float, optional): Metric value.
+            threshold (float, optional): Threshold applied.
+            detector (BaseDetector, optional): Detector for extracting defaults.
+
+        Returns:
+            AlertResult: Structured alert data.
+        """
+        return AlertResult(
+            triggered=triggered,
+            description=description,
+            kpi_value=kpi_value if kpi_value is not None and kpi_value != "" else getattr(detector, "kpi_value", None),
+            threshold=threshold if threshold is not None and threshold != "" else detector.config.threshold() if detector else None,
+            visualization_link=(
+                detector.config.visualization_link or detector.get_default_visualization_link()
+                if detector else "N/A"
+            ),
+            channel=detector.config.channel if detector else "N/A",
+            periodicity=detector.periodicity if detector else None,
+            evaluation_time=detector.evaluation_time if detector else None
         )
