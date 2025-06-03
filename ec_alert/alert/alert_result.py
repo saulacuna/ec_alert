@@ -52,7 +52,7 @@ class AlertResult:
         **kwargs
     ) -> "AlertResult":
         key = row[key_field]
-        value = float(row[value_field])
+        value = round(float(row[value_field]),2)
         description = description_template.format(key=key, value=value, threshold=threshold)
         return AlertResult(
             triggered=True,
