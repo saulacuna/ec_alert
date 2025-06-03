@@ -1,3 +1,4 @@
+import logging
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Optional, Dict, List
@@ -7,6 +8,9 @@ from ec_alert.detectors.detector_config import DetectorConfig
 from ec_alert.alert.alert_result import AlertResult
 from sqlalchemy import text
 from db_connectors import mysql
+from datetime import datetime, timedelta
+import operator
+from typing import Callable
 
 
 @dataclass
@@ -24,9 +28,11 @@ class BaseDetector(ABC):
         """
         Initializes the base detector with parsed DetectorConfig.
         """
+        logging.basicConfig(level=logging.INFO, format='[%(levelname)s] %(message)s')
         self.name = kwargs.get("name", self.__class__.__name__)
         self.kpi_value = None
         self.triggered = None
+        self.schedule = kwargs.pop("__schedule__", None)
         self.config = DetectorConfig(kwargs, detector_class=self.__class__.__name__)
 
     @abstractmethod
@@ -158,12 +164,13 @@ class BaseDetector(ABC):
             return self.get_local_query_path(filename)
 
     def build_alerts_from_rows(
-        self,
-        rows: List[dict],
-        *,
-        key_field: str,
-        value_field: str,
-        description_template: str
+            self,
+            rows: List[dict],
+            *,
+            key_field: str,
+            value_field: str,
+            description_template: str,
+            comparator: Callable[[float, float], bool] = operator.le
     ) -> List[Dict]:
         """
         Helper to build AlertResult dicts from SQL result rows.
@@ -173,6 +180,7 @@ class BaseDetector(ABC):
             key_field (str): Field used to segment thresholds.
             value_field (str): Field with the KPI value.
             description_template (str): Markdown template using {key}, {value}, {threshold}.
+            comparator (Callable): Comparison function (e.g., operator.lt or operator.gt).
 
         Returns:
             List[Dict]: AlertResult dictionaries (one per violated threshold).
@@ -181,6 +189,8 @@ class BaseDetector(ABC):
         common = {
             "visualization_link": self.config.visualization_link or self.get_default_visualization_link(),
             "channel": self.config.channel,
+            "periodicity": self.periodicity,
+            "evaluation_time": self.evaluation_time
         }
 
         return [
@@ -193,5 +203,66 @@ class BaseDetector(ABC):
                 **common
             ).to_dict()
             for row in rows
-            if float(row[value_field]) < thresholds.get(row[key_field])
+            if comparator(float(row[value_field]), thresholds.get(row[key_field]))
         ]
+
+    @property
+    def periodicity(self) -> Optional[str]:
+        """
+        Infers the periodicity based on the cron schedule string.
+
+        Returns:
+            str: 'hourly', 'daily', 'weekly', 'monthly', or None if cannot be inferred.
+        """
+        if not self.schedule:
+            return None
+        try:
+            fields = self.schedule.strip().split()
+            if len(fields) != 5:
+                return None
+            _, hour, day, month, weekday = fields
+            if day != "*" or month != "*":
+                return "monthly"
+            if weekday != "*":
+                return "weekly"
+            if hour != "*" and day == "*" and month == "*" and weekday == "*":
+                return "daily"
+            if hour == "*" and day == "*" and month == "*" and weekday == "*":
+                return "hourly"
+            return None
+        except Exception:
+            return None
+
+    from datetime import datetime, timedelta
+
+    @property
+    def evaluation_time(self) -> Optional[str]:
+        """
+        Calculates the effective evaluation timestamp based on the query_timedelta,
+        adapting the formatting to the granularity of the unit.
+
+        Returns:
+            str: Formatted datetime string representing the evaluated time.
+        """
+        delta_config = self.config.get_timedelta()
+        if not delta_config:
+            return None
+        try:
+            unit = delta_config["unit"]
+            delta = int(delta_config["delta"])
+            delta_kwargs = {unit: delta}
+            ts = datetime.now() - timedelta(**delta_kwargs)
+
+            if unit == "hours":
+                return ts.strftime("%Y-%m-%d %H:00:00")
+            elif unit == "days":
+                return ts.strftime("%Y-%m-%d")
+            elif unit == "weeks":
+                return ts.strftime("Week of %Y-%m-%d")
+            elif unit == "months":
+                return ts.strftime("%Y-%m")
+            else:
+                return ts.isoformat()
+        except Exception as e:
+            logging.warning(f"⚠️ Failed to compute evaluation_time: {e}")
+            return None

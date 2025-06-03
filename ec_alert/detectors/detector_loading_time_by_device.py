@@ -1,3 +1,4 @@
+import operator
 from typing import List, Dict
 from ec_alert.detectors.base import BaseDetector
 from ec_alert.alert.alert_result import AlertResult
@@ -40,28 +41,21 @@ class LoadingTimeByDeviceDetector(BaseDetector):
         if not rows or not isinstance(rows[0], dict):
             return rows
 
-        alerts = [
-            AlertResult.from_row_dict(
-                row,
-                threshold=self.config.threshold_config.get(row["device_category"]),
-                key_field="device_category",
-                value_field="percentage",
-                description_template="**{key}**",
-                visualization_link=self.config.visualization_link or self.get_default_visualization_link(),
-                channel=self.config.channel
-            ).to_dict()
-            for row in rows
-            if float(row["percentage"]) >= self.config.threshold_config.get(row["device_category"])
-        ]
+        alerts = self.build_alerts_from_rows(
+            rows,
+            key_field="device_category",
+            value_field="percentage",
+            description_template="{key}",
+            comparator=operator.ge
+        )
 
         self.triggered = bool(alerts)
-        self.kpi_value = None
+        if not alerts:
+            self.kpi_value = None
+            alerts = [AlertResult.build(
+                triggered=False,
+                description="✅ All devices have acceptable load times.",
+                detector=self
+            ).to_dict()]
 
-        return alerts if alerts else [AlertResult(
-            triggered=False,
-            description="✅ All devices are loading within acceptable limits.",
-            kpi_value=None,
-            threshold=self.config.threshold(),
-            visualization_link=self.config.visualization_link or self.get_default_visualization_link(),
-            channel=self.config.channel
-        ).to_dict()]
+        return alerts

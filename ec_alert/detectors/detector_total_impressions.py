@@ -42,11 +42,8 @@ class TotalImpressionsDetector(BaseDetector):
 
         self.triggered = percentage <= threshold_value
 
-        return [AlertResult(
+        return [AlertResult.build(
             triggered=self.triggered,
             description=self.description,
-            kpi_value=percentage,
-            threshold=threshold_value,
-            visualization_link=self.config.visualization_link or self.get_default_visualization_link(),
-            channel=self.config.channel
+            detector=self
         ).to_dict()]

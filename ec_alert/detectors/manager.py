@@ -78,6 +78,7 @@ class DetectorManager:
         class_name = row["detector_class"]
         raw_config = row["config"]
         config = json.loads(raw_config) if isinstance(raw_config, str) else (raw_config or {})
+        config["__schedule__"] = row["schedule"]
 
         logging.info(f"🔎 Evaluating detector ID {detector_id} -> {class_name}")
 
@@ -93,6 +94,14 @@ class DetectorManager:
             logging.info(f"Result for {class_name}: {json.dumps(sanitize_json(result), indent=2)}")
 
             if result.get("triggered"):
+                description = result.get("description")
+                periodicity = result.get("periodicity")
+                evaluation_time = result.get("evaluation_time")
+                result["description"] = json.dumps({
+                    "message": description,
+                    "periodicity": periodicity.upper(),
+                    "evaluation_time": evaluation_time
+                })
                 logging.warning(f"⚠️ Triggered: inserting alert for detector ID {detector_id} -> {class_name}")
                 self.insert_alert(detector_id, result)
             else:

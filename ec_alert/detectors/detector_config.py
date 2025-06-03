@@ -1,58 +1,64 @@
-from typing import Optional, Dict, Any
-
+from typing import Optional, Dict, Any, Union
 from ec_alert.detectors.threshold_config import ThresholdConfig
+
+
+class InvalidDetectorConfig(Exception):
+    """Raised when the detector config is invalid."""
 
 
 class DetectorConfig:
     """
-    Value object for encapsulating detector runtime configuration.
-
-    This object prioritizes config values from the database. If some fields are
-    missing, fallback logic must be handled by the detector itself.
+    Value object that encapsulates and validates detector runtime configuration.
 
     Attributes:
-        channel (str): Notification channel (default: 'alerts').
-        query_path (str): SQL path from config or derived from class name.
-        visualization_link (Optional[str]): Dashboard link if defined in config.
-        threshold_config (ThresholdConfig): Encapsulated threshold logic.
+        channel (str): Notification channel.
+        query_path (Optional[str]): SQL file path override.
+        visualization_link (Optional[str]): Link to dashboard panel.
+        threshold_config (ThresholdConfig): Per-key or default thresholds.
+        raw (Dict): Original config payload.
     """
 
-    def __init__(self, raw_config: Dict[str, Any], detector_class: str, default_threshold: float = 100.0) -> None:
+    def __init__(self, raw_config: Dict[str, Any], detector_class: str, default_threshold: float = 100.0):
         if not isinstance(raw_config, dict):
-            raise ValueError("DetectorConfig expects a dictionary as input configuration.")
+            raise InvalidDetectorConfig("Config must be a dictionary.")
 
         self._raw: Dict[str, Any] = raw_config
         self._class_name: str = detector_class
 
-        self.channel: str = raw_config.get("channel")
+        self._required_fields= ["channel", "query_timedelta"]
+        missing = [f for f in self._required_fields if f not in raw_config or not raw_config[f]]
+        if missing:
+            raise InvalidDetectorConfig(f"Missing required config fields for {detector_class}: {', '.join(missing)}")
+
+        self.channel: Optional[str] = raw_config.get("channel")
         self.query_path: Optional[str] = raw_config.get("query_path")
         self.visualization_link: Optional[str] = raw_config.get("visualization_link")
-        self.threshold_config: ThresholdConfig = ThresholdConfig(raw_config.get("threshold", default_threshold))
+        self.query_timedelta: Optional[Dict[str, Union[int, str]]] = raw_config.get("query_timedelta")
+
+        self.threshold_config: ThresholdConfig = ThresholdConfig(
+            raw_config.get("threshold", default_threshold)
+        )
 
     def threshold(self, key: Optional[str] = None) -> float:
         """
-        Get the threshold for a specific key, or fallback to default.
-
-        Args:
-            key (str, optional): Key like 'device_type' or 'site_type_device'.
-
-        Returns:
-            float: Threshold value.
+        Retrieves threshold for a specific key, or the default.
         """
         return self.threshold_config.get(key)
 
-    def get(self, key: str, default: Optional[Any] = None) -> Any:
+    def get_timedelta(self) -> Optional[Dict[str, Union[int, str]]]:
         """
-        Generic access to raw config values.
-
-        Args:
-            key (str): Key name in config.
-            default (Any): Fallback value.
+        Returns timedelta configuration if defined.
 
         Returns:
-            Any: Value from config or default.
+            Dict with keys 'unit' and 'delta' or None.
+        """
+        return self.query_timedelta
+
+    def get(self, key: str, default: Optional[Any] = None) -> Any:
+        """
+        Generic getter for raw config dictionary.
         """
         return self._raw.get(key, default)
 
     def __repr__(self) -> str:
-        return f"<DetectorConfig class={self._class_name} config={self._raw}>"
+        return f"<DetectorConfig {self._class_name}: {self._raw}>"

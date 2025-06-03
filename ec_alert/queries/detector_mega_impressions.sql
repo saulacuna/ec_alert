@@ -37,4 +37,4 @@ GROUP BY
   site_type_device
 ORDER BY
   time asc)
-    select * from pre_filter where time = curdate() - interval 1 day;
+select * from pre_filter where time = curdate() - interval 1 day;

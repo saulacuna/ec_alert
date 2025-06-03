@@ -1,3 +1,5 @@
+import json
+
 from mattermost.alert import Alert
 from mattermost.attachment import Attachment
 from datetime import datetime
@@ -18,18 +20,22 @@ def build_alert_payload(alert_data: dict) -> Alert:
     """
     channel = alert_data.get("channel", "general")
     detector_name = alert_data.get("detector_class", "UnknownDetector")
+    payload_description = json.loads(alert_data.get("description"))
+    periodicity = payload_description["periodicity"].upper()
+    evaluation_time = payload_description["evaluation_time"]
+    description = payload_description.get("message", "No description available.")
+    tag = f"`{periodicity}` " if periodicity else ""
+    text=f":ec_alert: {tag} **ALERT from `{detector_name}`** >> **`{description}`** "
 
     alert = Alert(
-        text=f":ec_alert: **ALERT from `{detector_name}`**",
+        text=text,
         channel=channel,
         response_type="in_channel",
         username="ec_alert_bot",
         icon_url="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Alert_icon.svg/2048px-Alert_icon.svg.png"
     )
 
-    description = alert_data.get("description", "No description available.")
-
-    attachment = Attachment(title=f'📉 KPI deviation detected on {description}')
+    attachment = Attachment()
 
     attachment.add_field_by_values(
         "KPI Value", str(alert_data.get("kpi_value", "N/A")), short=True
@@ -38,8 +44,8 @@ def build_alert_payload(alert_data: dict) -> Alert:
         "Threshold", str(alert_data.get("threshold", "N/A")), short=True
     )
     attachment.add_field_by_values(
-        "Execution Time",
-        datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "Evaluation Time",
+        evaluation_time,
         short=True
     )
 
