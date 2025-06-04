@@ -28,6 +28,10 @@ class AlertResult:
     periodicity: Optional[str] = None
     evaluation_time: Optional[str] = None
 
+    def __post_init__(self):
+        if isinstance(self.kpi_value, float):
+            self.kpi_value = round(self.kpi_value, 2)
+
     def to_dict(self) -> dict:
         return asdict(self)
 
@@ -84,14 +88,10 @@ class AlertResult:
         Returns:
             AlertResult: Structured alert data.
         """
-        kpi_raw = (
-            kpi_value if kpi_value is not None and kpi_value != ""
-            else getattr(detector, "kpi_value", None)
-        )
         return AlertResult(
             triggered=triggered,
             description=description,
-            kpi_value=round(kpi_raw, 2) if isinstance(kpi_raw, (int, float)) else kpi_raw,
+            kpi_value=kpi_value if kpi_value is not None and kpi_value != "" else getattr(detector, "kpi_value", None),
             threshold=threshold if threshold is not None and threshold != "" else detector.config.threshold() if detector else None,
             visualization_link=(
                 detector.config.visualization_link or detector.get_default_visualization_link()
