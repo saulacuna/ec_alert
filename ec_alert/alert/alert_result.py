@@ -52,7 +52,7 @@ class AlertResult:
         **kwargs
     ) -> "AlertResult":
         key = row[key_field]
-        value = round(float(row[value_field]),2)
+        value = float(row[value_field])
         description = description_template.format(key=key, value=value, threshold=threshold)
         return AlertResult(
             triggered=True,
@@ -84,10 +84,14 @@ class AlertResult:
         Returns:
             AlertResult: Structured alert data.
         """
+        kpi_raw = (
+            kpi_value if kpi_value is not None and kpi_value != ""
+            else getattr(detector, "kpi_value", None)
+        )
         return AlertResult(
             triggered=triggered,
             description=description,
-            kpi_value=kpi_value if kpi_value is not None and kpi_value != "" else getattr(detector, "kpi_value", None),
+            kpi_value=round(kpi_raw, 2) if isinstance(kpi_raw, (int, float)) else kpi_raw,
             threshold=threshold if threshold is not None and threshold != "" else detector.config.threshold() if detector else None,
             visualization_link=(
                 detector.config.visualization_link or detector.get_default_visualization_link()
