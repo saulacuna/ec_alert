@@ -116,6 +116,7 @@ class DetectorManager:
                 detector_id,
                 description,
                 kpi_value,
+                kpi_value_absolute,
                 threshold,
                 visualization_link,
                 notify_channel
@@ -123,6 +124,7 @@ class DetectorManager:
                 :detector_id,
                 :description,
                 :kpi_value,
+                :kpi_value_absolute,
                 :threshold,
                 :visualization_link,
                 :notify_channel
@@ -134,6 +136,7 @@ class DetectorManager:
                 "detector_id": detector_id,
                 "description": result.get("description"),
                 "kpi_value": result.get("kpi_value"),
+                "kpi_value_absolute": result.get("kpi_value_absolute"),
                 "threshold": result.get("threshold"),
                 "visualization_link": result.get("visualization_link"),
                 "notify_channel": result.get("channel")

@@ -31,6 +31,7 @@ class BaseDetector(ABC):
         logging.basicConfig(level=logging.INFO, format='[%(levelname)s] %(message)s')
         self.name = kwargs.get("name", self.__class__.__name__)
         self.kpi_value = None
+        self.kpi_value_absolute = None
         self.triggered = None
         self.schedule = kwargs.pop("__schedule__", None)
         self.config = DetectorConfig(kwargs, detector_class=self.__class__.__name__)

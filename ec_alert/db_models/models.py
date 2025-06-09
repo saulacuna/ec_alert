@@ -33,6 +33,7 @@ class Alert(Base):
     detector_id = Column(Integer, nullable=False)
     description = Column(Text, nullable=True)
     kpi_value = Column(Float, nullable=True)
+    kpi_value_absolute = Column(Float, nullable=True)
     threshold = Column(Float, nullable=True)
     visualization_link = Column(String(1024), nullable=True)
     launched = Column(DateTime, nullable=True, default=None)

@@ -36,10 +36,18 @@ def build_alert_payload(alert_data: dict) -> Alert:
     )
 
     attachment = Attachment()
+    kpi_value = alert_data.get("kpi_value", "N/A")
+    kpi_abs = alert_data.get("kpi_value_absolute", "N/A")
+
+    if isinstance(kpi_abs, (int, float)):
+        kpi_abs = f"{int(kpi_abs):,}".replace(",", ".")
 
     attachment.add_field_by_values(
-        "KPI Value", str(alert_data.get("kpi_value", "N/A")), short=True
+        "KPI Value",
+        f"{kpi_value} % ({kpi_abs} imp)",
+        short=True
     )
+
     attachment.add_field_by_values(
         "Threshold", str(alert_data.get("threshold", "N/A")), short=True
     )

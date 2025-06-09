@@ -44,6 +44,14 @@ class MegaImpressionsDetector(BaseDetector):
             description_template="{key}"
         )
 
+        for alert_dict in alerts:
+            match = next(
+                (r for r in rows if r["site_type_device"] in alert_dict["description"].split(" ")),
+                None
+            )
+            if match:
+                alert_dict["kpi_value_absolute"] = float(match.get("total_impressions", 0))
+
         self.triggered = bool(alerts)
 
         if not alerts:
