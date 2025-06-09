@@ -44,7 +44,7 @@ def build_alert_payload(alert_data: dict) -> Alert:
 
     attachment.add_field_by_values(
         "KPI Value",
-        f"{kpi_value} % ({kpi_abs} imp)",
+        f"{kpi_value} % ({kpi_abs})",
         short=True
     )
 

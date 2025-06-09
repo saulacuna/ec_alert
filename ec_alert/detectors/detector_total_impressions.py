@@ -17,7 +17,7 @@ class TotalImpressionsDetector(BaseDetector):
         default_database_name (str): Target database for query execution.
     """
     default_query_filename = "detector_total_impressions.sql"
-    default_visualization_link = "https://elconfidencial.grafana.net/d/bee4ef2mrrdhce/dfp"
+    default_visualization_link = "https://datos.elconfi.net/d/bee4ef2mrrdhce/sre-admanager-kpis"
     default_database_name = "reporting_sre"
     description: str = "Hourly Impressions"
 
