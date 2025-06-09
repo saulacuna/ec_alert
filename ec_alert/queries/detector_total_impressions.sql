@@ -28,12 +28,13 @@ percentage_per_hour AS (
           hour ROWS BETWEEN 4 PRECEDING
           AND CURRENT ROW
       )
-    ) AS percentage
+    ) AS percentage,
+      total_impressions
   FROM
     daily_impressions
 )
 SELECT
-  percentage
+  percentage, total_impressions
 FROM percentage_per_hour
 WHERE date = DATE(NOW() - INTERVAL 4 HOUR)
   AND hour = HOUR(NOW() - INTERVAL 4 HOUR)

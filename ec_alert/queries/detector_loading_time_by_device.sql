@@ -10,5 +10,3 @@ WHERE
 GROUP BY
   device_category
 ORDER BY percentage desc;
-
-

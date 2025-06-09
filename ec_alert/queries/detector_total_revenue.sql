@@ -28,12 +28,14 @@ percentage_per_hour AS (
           hour ROWS BETWEEN 4 PRECEDING
           AND CURRENT ROW
       )
-    ) AS percentage
+    ) AS percentage,
+      total_revenue
   FROM
     daily_revenue
 )
 SELECT
   percentage
+     , total_revenue
 FROM percentage_per_hour
 WHERE date = DATE(NOW() - INTERVAL 4 HOUR)
   AND hour = HOUR(NOW() - INTERVAL 4 HOUR)

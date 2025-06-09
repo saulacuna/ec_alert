@@ -25,4 +25,3 @@ ORDER BY
   day DESC,
   percentage DESC,
   device_ad_unit;
-

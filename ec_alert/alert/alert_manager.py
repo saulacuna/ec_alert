@@ -55,6 +55,7 @@ class AlertManager:
                 "detector_class": alert["detector_class"],
                 "description": alert["description"],
                 "kpi_value": alert["kpi_value"],
+                "kpi_value_absolute": alert["kpi_value_absolute"],
                 "threshold": alert["threshold"],
                 "visualization_link": alert["visualization_link"],
                 "channel": alert["notify_channel"]

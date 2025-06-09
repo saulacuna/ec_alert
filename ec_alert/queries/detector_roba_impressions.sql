@@ -29,7 +29,8 @@ pre_filter as (SELECT
         day,
         site_type_device ROWS BETWEEN 4 PRECEDING
         AND 1 PRECEDING
-    )) as percentage
+    )) as percentage,
+   total_impressions
   FROM
     daily_impressions
 GROUP BY
