@@ -18,7 +18,7 @@ class RobaImpressionsDetector(BaseDetector):
     """
 
     default_query_filename = "detector_roba_impressions.sql"
-    default_visualization_link = "https://elconfidencial.grafana.net/d/bee4ef2mrrdhce/dfp"
+    default_visualization_link = "https://datos.elconfi.net/d/bee4ef2mrrdhce/sre-admanager-kpis"
     default_database_name = "reporting_sre"
     description: str = "Roba Impressions by Section"
 
@@ -44,12 +44,17 @@ class RobaImpressionsDetector(BaseDetector):
             description_template="{key}"
         )
         for alert_dict in alerts:
+            key = alert_dict.get("description", "").split(" ")[0]
             match = next(
                 (r for r in rows if r["site_type_device"] in alert_dict["description"].split(" ")),
                 None
             )
             if match:
                 alert_dict["kpi_value_absolute"] = float(match.get("total_impressions", 0))
+
+            viz = alert_dict.get("visualization_link")
+            if viz and "{item}" in viz:
+                alert_dict["visualization_link"] = viz.replace("{item}", key)
 
         self.triggered = bool(alerts)
 

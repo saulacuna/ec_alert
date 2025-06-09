@@ -18,7 +18,7 @@ class AdUnitLoadTimeDetector(BaseDetector):
         default_database_name (str): Target database used for query execution.
     """
     default_query_filename = "detector_ad_unit_load_time.sql"
-    default_visualization_link = "https://elconfidencial.grafana.net/d/bee4ef2mrrdhce/dfp"
+    default_visualization_link = "https://datos.elconfi.net/d/bee4ef2mrrdhce/sre-admanager-kpis"
     default_database_name = "reporting_sre"
     description: str = "Ad Unit Load Time ≥2s"
 
@@ -49,6 +49,11 @@ class AdUnitLoadTimeDetector(BaseDetector):
             comparator=operator.gt
         )
 
+        for alert_dict in alerts:
+            key = alert_dict.get("description", "").split(" ")[0]
+            viz = alert_dict.get("visualization_link")
+            if viz and "{item}" in viz:
+                alert_dict["visualization_link"] = viz.replace("{item}", key)
 
         self.triggered = bool(alerts)
 
