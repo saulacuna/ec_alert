@@ -4,9 +4,7 @@ SELECT
 FROM
   dfp.load_times_device_category
 WHERE
-  date = DATE_FORMAT(DATE(NOW()),'%Y-%m-%d') - interval 1 day and
-  device_category not like 'Feature phone%' and
-  device_category not like 'Connected TV%'
+  date = DATE_FORMAT(DATE(NOW()),'%Y-%m-%d') - interval 1 day
 GROUP BY
   device_category
 ORDER BY percentage desc;
