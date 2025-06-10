@@ -46,7 +46,7 @@ class AdUnitLoadTimeDetector(BaseDetector):
             key_field="device_ad_unit",
             value_field="percentage",
             description_template="{key}",
-            comparator=operator.gt
+            comparator=operator.ge
         )
 
         for alert_dict in alerts:

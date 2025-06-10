@@ -194,18 +194,26 @@ class BaseDetector(ABC):
             "evaluation_time": self.evaluation_time
         }
 
-        return [
-            AlertResult.from_row_dict(
-                row,
-                threshold=thresholds.get(row[key_field]),
-                key_field=key_field,
-                value_field=value_field,
-                description_template=description_template,
-                **common
-            ).to_dict()
-            for row in rows
-            if comparator(float(row[value_field]), thresholds.get(row[key_field]))
-        ]
+        results = []
+        for row in rows:
+            key = row.get(key_field)
+            threshold = thresholds.get(key)
+            if threshold is None:
+                continue
+
+            value = float(row[value_field])
+            if comparator(value, threshold):
+                alert = AlertResult.from_row_dict(
+                    row,
+                    threshold=threshold,
+                    key_field=key_field,
+                    value_field=value_field,
+                    description_template=description_template,
+                    **common
+                ).to_dict()
+                results.append(alert)
+
+        return results
 
     @property
     def periodicity(self) -> Optional[str]:
