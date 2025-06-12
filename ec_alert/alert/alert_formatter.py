@@ -25,7 +25,16 @@ def build_alert_payload(alert_data: dict) -> Alert:
     evaluation_time = payload_description["evaluation_time"]
     description = payload_description.get("message", "No description available.")
     tag = f"`{periodicity}` " if periodicity else ""
-    text=f":ec_alert: {tag} **ALERT from `{detector_name}`** >> **`{description}`** "
+    kpi_value = alert_data.get("kpi_value", "N/A")
+    kpi_abs = alert_data.get("kpi_value_absolute", "N/A")
+    no_data_tag = ""
+    try:
+        if float(kpi_value) == 0:
+            no_data_tag = "[NO-DATA] "
+    except (ValueError, TypeError):
+        pass
+
+    text=f":ec_alert: {tag} {no_data_tag}**ALERT from `{detector_name}`** >> **`{description}`** "
 
     alert = Alert(
         text=text,
@@ -36,8 +45,6 @@ def build_alert_payload(alert_data: dict) -> Alert:
     )
 
     attachment = Attachment()
-    kpi_value = alert_data.get("kpi_value", "N/A")
-    kpi_abs = alert_data.get("kpi_value_absolute", "N/A")
 
     if isinstance(kpi_abs, (int, float)):
         kpi_abs = f"{int(kpi_abs):,}".replace(",", ".")

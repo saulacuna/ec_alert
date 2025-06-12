@@ -36,8 +36,9 @@ class TotalImpressionsDetector(BaseDetector):
 
         if not result or not isinstance(result[0], dict) or "percentage" not in result[0]:
             return result
-        percentage = float(result[0]["percentage"])
-        total_impressions = float(result[0]["total_impressions"])
+
+        percentage = float(result[0].get("percentage", 0))
+        total_impressions = float(result[0].get("total_impressions", 0))
         self.kpi_value = percentage
         self.kpi_value_absolute = total_impressions
         threshold_value = self.config.threshold()
