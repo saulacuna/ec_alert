@@ -38,8 +38,8 @@ class TotalRevenueDetector(BaseDetector):
         if not result or not isinstance(result[0], dict) or "percentage" not in result[0]:
             return result
 
-        percentage = float(result[0].get("percentage", 0))
-        total_revenue = float(result[0].get("total_revenue", 0))
+        percentage = float(result[0].get("percentage") or 0)
+        total_revenue = float(result[0].get("total_revenue") or 0)
         self.kpi_value = percentage
         self.kpi_value_absolute = total_revenue
         threshold_value = self.config.threshold()
