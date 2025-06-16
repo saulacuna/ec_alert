@@ -4,38 +4,35 @@ from ec_alert.detectors.base import BaseDetector
 from ec_alert.alert.alert_result import AlertResult
 
 
-class AdUnitLoadTimeDetector(BaseDetector):
+class CreativeLoadTimeDetector(BaseDetector):
     """
-    Detector for ad unit load times exceeding 2 seconds per device + ad_unit combination.
+    Detector for ad Creative loading times > 2 seconds by device category.
 
     Description:
-        Evaluates the percentage of slow ad loads (≥2s) grouped by device category and ad unit hierarchy.
-        Triggers an alert if any combination is below the configured threshold.
+        Evaluates the percentage of slow ad loads (>2s) grouped by device category.
+        Triggers an alert if any device category exceeds the configured threshold.
 
     Attributes:
         default_query_filename (str): SQL file used for retrieving data.
-        default_visualization_link (str): Grafana panel for monitoring load times per ad unit.
+        default_visualization_link (str): Grafana panel for monitoring load times.
         default_database_name (str): Target database used for query execution.
     """
-    default_query_filename = "detector_ad_unit_load_time.sql"
+    default_query_filename = "detector_creative_load_time.sql"
     default_visualization_link = "https://datos.elconfi.net/d/bee4ef2mrrdhce/sre-admanager-kpis"
-    default_database_name = "reporting_sre"
-    description: str = "Ad Unit Load Time ≥2s"
+    default_database_name = "dfp"
+    description: str = "Creative Loading Time >2s by Device"
 
     def __init__(self, **kwargs):
-        """
-        Initializes the AdunitLoadTimeDetector with custom name and config.
-        """
         super().__init__(**kwargs)
-        self.name = "Ad Unit Load Time ≥2s"
+        self.name = "Creative Loading Time >2s by Device"
 
     def evaluate(self) -> List[Dict]:
         """
-        Executes the load time query and evaluates each device-adunit pair against the threshold.
+        Executes the loading time query and builds alerts per device category.
 
         Returns:
-            List[Dict]: List of AlertResult dicts for combinations violating the threshold,
-                        or one non-triggered result if all are within acceptable limits.
+            List[Dict]: List of AlertResult dicts for slow load cases,
+                        or one OK if all are within acceptable limits.
         """
         rows = self.fetch_query_results()
         if not rows or not isinstance(rows[0], dict):
@@ -43,12 +40,11 @@ class AdUnitLoadTimeDetector(BaseDetector):
 
         alerts = self.build_alerts_from_rows(
             rows,
-            key_field="device_ad_unit",
+            key_field="device_category",
             value_field="percentage",
             description_template="{key}",
             comparator=operator.ge
         )
-
         for alert_dict in alerts:
             key = alert_dict.get("description", "").split(" ")[0]
             viz = alert_dict.get("visualization_link")
@@ -56,12 +52,11 @@ class AdUnitLoadTimeDetector(BaseDetector):
                 alert_dict["visualization_link"] = viz.replace("{item}", key)
 
         self.triggered = bool(alerts)
-
         if not alerts:
             self.kpi_value = None
             alerts = [AlertResult.build(
                 triggered=False,
-                description="✅ All ad units are within expected thresholds.",
+                description="✅ All devices have acceptable load times.",
                 detector=self
             ).to_dict()]
 

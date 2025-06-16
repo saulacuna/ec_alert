@@ -30,7 +30,7 @@ def build_alert_payload(alert_data: dict) -> Alert:
     no_data_tag = ""
     try:
         if float(kpi_value) == 0:
-            no_data_tag = "[NO-DATA] "
+            no_data_tag = "`[NO-DATA]` "
     except (ValueError, TypeError):
         pass
 

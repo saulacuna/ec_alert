@@ -10,10 +10,6 @@ WHERE
   AND device_category IS NOT NULL
   AND ad_unit_1 IS NOT NULL
   AND DATE(date) = CURDATE() - INTERVAL 1 DAY
-  AND CONCAT(device_category, "_", ad_unit_1) NOT IN (
-    SELECT CONCAT(device_category, "_", ad_unit_1)
-    FROM reporting_sre.load_times_device_category_ad_unit_exclusions
-  )
 GROUP BY
   DATE(date),
   CONCAT(device_category, "_", ad_unit_1, "_", ad_unit_2)
