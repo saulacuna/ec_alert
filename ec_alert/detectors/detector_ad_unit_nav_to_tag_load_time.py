@@ -4,9 +4,9 @@ from ec_alert.detectors.base import BaseDetector
 from ec_alert.alert.alert_result import AlertResult
 
 
-class LoadingTimeByDeviceDetector(BaseDetector):
+class AdUnitNavToTagLoadTimeDetector(BaseDetector):
     """
-    Detector for ad loading times > 2 seconds by device category.
+    Detector for ad NavToTag loading times > 2 seconds by device category + ad_unit.
 
     Description:
         Evaluates the percentage of slow ad loads (>2s) grouped by device category.
@@ -17,17 +17,14 @@ class LoadingTimeByDeviceDetector(BaseDetector):
         default_visualization_link (str): Grafana panel for monitoring load times.
         default_database_name (str): Target database used for query execution.
     """
-    default_query_filename = "detector_loading_time_by_device.sql"
+    default_query_filename = "detector_ad_unit_nav_to_tag_load_time.sql"
     default_visualization_link = "https://datos.elconfi.net/d/bee4ef2mrrdhce/sre-admanager-kpis"
-    default_database_name = "reporting_sre"
-    description: str = "Loading Time >2s by Device"
+    default_database_name = "dfp"
+    description: str = "NavToTag Loading Time >2s by Device"
 
     def __init__(self, **kwargs):
-        """
-        Initializes the LoadingTimeByDeviceDetector with config and name.
-        """
         super().__init__(**kwargs)
-        self.name = "Loading Time >2s by Device"
+        self.name = "NavToTag Loading Time >2s by Device"
 
     def evaluate(self) -> List[Dict]:
         """

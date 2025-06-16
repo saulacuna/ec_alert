@@ -4,7 +4,7 @@ from ec_alert.detectors.base import BaseDetector
 from ec_alert.alert.alert_result import AlertResult
 
 
-class AdUnitLoadTimeDetector(BaseDetector):
+class AdUnitCreativeLoadTimeDetector(BaseDetector):
     """
     Detector for ad unit load times exceeding 2 seconds per device + ad_unit combination.
 
@@ -17,7 +17,7 @@ class AdUnitLoadTimeDetector(BaseDetector):
         default_visualization_link (str): Grafana panel for monitoring load times per ad unit.
         default_database_name (str): Target database used for query execution.
     """
-    default_query_filename = "detector_ad_unit_load_time.sql"
+    default_query_filename = "detector_ad_unit_creative_load_time.sql"
     default_visualization_link = "https://datos.elconfi.net/d/bee4ef2mrrdhce/sre-admanager-kpis"
     default_database_name = "reporting_sre"
     description: str = "Ad Unit Load Time ≥2s"
