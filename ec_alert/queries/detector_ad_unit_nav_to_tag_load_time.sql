@@ -14,8 +14,8 @@ GROUP BY
   DATE(date),
   CONCAT(device_category, "_", ad_unit_1, "_", ad_unit_2)
 HAVING
-  device_ad_unit IS NOT NULL
+  device_nav_to_tag IS NOT NULL
 ORDER BY
   day DESC,
   percentage DESC,
-  device_ad_unit;
+  device_nav_to_tag;
