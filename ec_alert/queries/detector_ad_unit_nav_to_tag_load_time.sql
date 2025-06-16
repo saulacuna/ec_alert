@@ -1,6 +1,6 @@
 SELECT
   DATE_FORMAT(DATE(date), '%Y-%m-%d') AS day,
-  CONCAT(device_category, "_", ad_unit_1, "_", ad_unit_2) AS device_ad_unit,
+  CONCAT(device_category, "_", ad_unit_1, "_", ad_unit_2) AS device_nav_to_tag,
   nav_to_tag_2_4 + nav_to_tag_4_8 + nav_to_tag_gt_8 AS percentage
 FROM
   dfp.load_times_device_category_ad_unit

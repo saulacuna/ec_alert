@@ -40,7 +40,7 @@ class AdUnitNavToTagLoadTimeDetector(BaseDetector):
 
         alerts = self.build_alerts_from_rows(
             rows,
-            key_field="device_category",
+            key_field="device_nav_to_tag",
             value_field="percentage",
             description_template="{key}",
             comparator=operator.ge
