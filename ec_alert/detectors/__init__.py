@@ -1,4 +1,5 @@
 from .detector_ad_unit_tag_to_req_load_time import AdUnitTagToReqLoadTimeDetector
+from .detector_ad_unit_nav_to_req_load_time import AdUnitNavToReqLoadTimeDetector
 from .detector_creative_load_time import CreativeLoadTimeDetector
 from .detector_ad_unit_nav_to_tag_load_time import AdUnitNavToTagLoadTimeDetector
 from .detector_total_impressions import TotalImpressionsDetector
@@ -16,4 +17,5 @@ DETECTOR_CLASSES = {
     "CreativeLoadTimeDetector": CreativeLoadTimeDetector,
     "AdUnitNavToTagLoadTimeDetector": AdUnitNavToTagLoadTimeDetector,
     "AdUnitTagToReqLoadTimeDetector": AdUnitTagToReqLoadTimeDetector,
+    "AdUnitNavToReqLoadTimeDetector": AdUnitNavToReqLoadTimeDetector,
 }
