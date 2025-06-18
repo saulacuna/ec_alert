@@ -33,7 +33,7 @@ current_match AS (
   FROM
     base_data
   WHERE
-    date = CURDATE()
+    date = date(now()- INTERVAL 4 HOUR)
     AND hour = hour(now()- INTERVAL 4 HOUR)
 )
 SELECT
