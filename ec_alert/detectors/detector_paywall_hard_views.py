@@ -3,7 +3,7 @@ from ec_alert.detectors.base import BaseDetector
 from ec_alert.alert.alert_result import AlertResult
 
 
-class PaywallViewsBySubscribersDetector(BaseDetector):
+class PaywallHardViewsDetector(BaseDetector):
     """
     Detector for total PaywallViewsBySubscribers (percentage-based threshold).
 
@@ -16,34 +16,39 @@ class PaywallViewsBySubscribersDetector(BaseDetector):
         default_visualization_link (str): Grafana panel URL for visual reference.
         default_database_name (str): Target database for query execution.
     """
-    default_query_filename = "detector_total_impressions.sql"
+    default_query_filename = "detector_paywall_hard_views.sql"
     default_visualization_link = "https://datos.elconfi.net/d/bee4ef2mrrdhce/sre-admanager-kpis"
     default_database_name = "reporting_sre"
-    description: str = "Hourly PaywallViews"
+    description: str = "Hourly PaywallHardViews"
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self.name = "Hourly Total Impressions Detector"
+        self.name = "Hourly PaywallHardViews Detector"
 
     def evaluate(self) -> List[Dict]:
         """
-        Executes the impressions query and evaluates KPI against threshold.
+        Executes the impressions query and evaluates KPI against a dynamic deviation-based threshold.
 
         Returns:
             List[Dict]: A single AlertResult as dictionary.
         """
         result = self.fetch_query_results(fetch="one")
 
-        if not result or not isinstance(result[0], dict) or "percentage" not in result[0]:
-            return result
+        if not result:
+            return []
 
-        percentage = float(result[0].get("percentage") or 0)
-        total_impressions = float(result[0].get("total_impressions") or 0)
-        self.kpi_value = percentage
-        self.kpi_value_absolute = total_impressions
-        threshold_value = self.config.threshold()
+        current = float(result[0].get("current_views") or 0)
+        avg = float(result[0].get("historical_avg_views") or 0)
+        stddev = float(result[0].get("stddev_views") or 0)
+        threshold_factor = self.config.threshold()
 
-        self.triggered = percentage <= threshold_value
+        self.kpi_value = current / avg if avg else 0
+        self.kpi_value_absolute = current
+
+        lower = avg - threshold_factor * stddev
+        upper = avg + threshold_factor * stddev
+
+        self.triggered = current < lower or current > upper
 
         return [AlertResult.build(
             triggered=self.triggered,

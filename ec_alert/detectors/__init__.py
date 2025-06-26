@@ -2,6 +2,7 @@ from .detector_ad_unit_tag_to_req_load_time import AdUnitTagToReqLoadTimeDetecto
 from .detector_ad_unit_nav_to_req_load_time import AdUnitNavToReqLoadTimeDetector
 from .detector_creative_load_time import CreativeLoadTimeDetector
 from .detector_ad_unit_nav_to_tag_load_time import AdUnitNavToTagLoadTimeDetector
+from .detector_paywall_hard_views import PaywallHardViewsDetector
 from .detector_total_impressions import TotalImpressionsDetector
 from .detector_total_revenue import TotalRevenueDetector
 from .detector_mega_impressions import MegaImpressionsDetector
@@ -18,4 +19,5 @@ DETECTOR_CLASSES = {
     "AdUnitNavToTagLoadTimeDetector": AdUnitNavToTagLoadTimeDetector,
     "AdUnitTagToReqLoadTimeDetector": AdUnitTagToReqLoadTimeDetector,
     "AdUnitNavToReqLoadTimeDetector": AdUnitNavToReqLoadTimeDetector,
+    "PaywallHardViewsDetector": PaywallHardViewsDetector,
 }
