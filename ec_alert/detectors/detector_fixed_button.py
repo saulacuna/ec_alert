@@ -5,10 +5,10 @@ from ec_alert.alert.alert_result import AlertResult
 
 class FixedButtonDetector(BaseDetector):
     """
-    Detector for total hourly clicks in subscribe button (absolute threshold).
+    Detector for total hourly clicks in subscribe button (distribution threshold).
 
     Description:
-        If any value is above the defined threshold, it triggers an alert.
+        If any value is above the limits defined by the tails of the distribution, it triggers an alert.
 
     Attributes:
         default_query_filename (str): SQL file to be executed.
@@ -31,17 +31,32 @@ class FixedButtonDetector(BaseDetector):
         Returns:
             List[Dict]: A single AlertResult as dictionary.
         """
-        result = self.fetch_query_results(fetch="all")
+        result = self.fetch_query_results(fetch="one")
 
         if not result:
-            return result
+            return []
 
-        event_totals = [item.get('event_totals',0) for item in result]
-        threshold_value = self.config.threshold()
-        self.triggered = any(value > threshold_value for value in event_totals)
+        current = float(result[0].get("current_views") or 0)
+        avg = float(result[0].get("historical_avg_views") or 0)
+        stddev = float(result[0].get("stddev_views") or 0)
+        sqrt_n = float(result[0].get("sqrt_n") or 0)
+        threshold_factor = self.config.threshold()
 
-        return [AlertResult.build(
+        self.kpi_value = (current / avg) * 100 if avg else 0
+        self.kpi_value_absolute = current
+
+        lower = avg - threshold_factor * stddev / sqrt_n
+        upper = avg + threshold_factor * stddev / sqrt_n
+
+        self.triggered = current < lower or current > upper
+
+        alert_dict = AlertResult.build(
             triggered=self.triggered,
             description=self.description,
             detector=self
-        ).to_dict()]
+        ).to_dict()
+
+        alert_dict["lower_bound"] = lower
+        alert_dict["upper_bound"] = upper
+
+        return [alert_dict]
