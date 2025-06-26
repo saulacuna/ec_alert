@@ -11,6 +11,7 @@ from .detector_total_revenue import TotalRevenueDetector
 from .detector_mega_impressions import MegaImpressionsDetector
 from .detector_roba_impressions import RobaImpressionsDetector
 from .detector_ad_unit_creative_load_time import AdUnitCreativeLoadTimeDetector
+from .detector_fixed_button import FixedButtonDetector
 
 DETECTOR_CLASSES = {
     "TotalImpressionsDetector": TotalImpressionsDetector,
@@ -26,4 +27,5 @@ DETECTOR_CLASSES = {
     "PaywallViewsDynamicSubscriberDetector": PaywallViewsDynamicSubscriberDetector,
     "PaywallViewsDynamicTotalDetector": PaywallViewsDynamicTotalDetector,
     "PaywallViewsHardTotalDetector": PaywallViewsHardTotalDetector,
+    "FixedButtonDetector": FixedButtonDetector,
 }
