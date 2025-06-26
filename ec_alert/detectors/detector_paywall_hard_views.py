@@ -40,18 +40,24 @@ class PaywallHardViewsDetector(BaseDetector):
         current = float(result[0].get("current_views") or 0)
         avg = float(result[0].get("historical_avg_views") or 0)
         stddev = float(result[0].get("stddev_views") or 0)
+        sqrt_n = float(result[0].get("sqrt_n") or 0)
         threshold_factor = self.config.threshold()
 
         self.kpi_value = current / avg if avg else 0
         self.kpi_value_absolute = current
 
-        lower = avg - threshold_factor * stddev
-        upper = avg + threshold_factor * stddev
+        lower = avg - threshold_factor * stddev / sqrt_n
+        upper = avg + threshold_factor * stddev / sqrt_n
 
         self.triggered = current < lower or current > upper
 
-        return [AlertResult.build(
+        alert_dict = AlertResult.build(
             triggered=self.triggered,
             description=self.description,
             detector=self
-        ).to_dict()]
+        ).to_dict()
+
+        alert_dict["lower_bound"] = lower
+        alert_dict["upper_bound"] = upper
+
+        return [alert_dict]
