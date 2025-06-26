@@ -3,7 +3,7 @@ from ec_alert.detectors.base import BaseDetector
 from ec_alert.alert.alert_result import AlertResult
 
 
-class PaywallDynamicViewsDetector(BaseDetector):
+class PaywallHardSubscriberDetector(BaseDetector):
     """
     Detector for total PaywallViewsBySubscribers (percentage-based threshold).
 
@@ -16,14 +16,14 @@ class PaywallDynamicViewsDetector(BaseDetector):
         default_visualization_link (str): Grafana panel URL for visual reference.
         default_database_name (str): Target database for query execution.
     """
-    default_query_filename = "detector_paywall_dynamic_views.sql"
+    default_query_filename = "detector_paywall_hard_subscriber.sql"
     default_visualization_link = "https://datos.elconfi.net/d/bee4ef2mrrdhce/sre-admanager-kpis"
     default_database_name = "reporting_sre"
-    description: str = "Hourly PaywallDynamicViews"
+    description: str = "Hourly PaywallHardViews"
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self.name = "Hourly PaywallDynamicViews Detector"
+        self.name = "Hourly PaywallHardViews Detector"
 
     def evaluate(self) -> List[Dict]:
         """
