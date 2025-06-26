@@ -21,6 +21,8 @@ def build_alert_payload(alert_data: dict) -> Alert:
     channel = alert_data.get("channel", "general")
     detector_name = alert_data.get("detector_class", "UnknownDetector")
     payload_description = json.loads(alert_data.get("description"))
+    lower = payload_description.get("lower_bound")
+    upper = payload_description.get("upper_bound")
     periodicity = payload_description["periodicity"].upper()
     evaluation_time = payload_description["evaluation_time"]
     description = payload_description.get("message", "No description available.")
@@ -55,8 +57,16 @@ def build_alert_payload(alert_data: dict) -> Alert:
         short=True
     )
 
+    threshold_display = str(alert_data.get("threshold", "N/A"))
+    if lower is not None and upper is not None:
+        threshold_display += f" → [{lower:.2f}, {upper:.2f}]"
+    elif lower is not None:
+        threshold_display += f" → > {lower:.2f}"
+    elif upper is not None:
+        threshold_display += f" → < {upper:.2f}"
+
     attachment.add_field_by_values(
-        "Threshold", str(alert_data.get("threshold", "N/A")), short=True
+        "Threshold", threshold_display, short=True
     )
     attachment.add_field_by_values(
         "Evaluation Time",
