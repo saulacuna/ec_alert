@@ -14,7 +14,7 @@ with
             JSON_UNQUOTE(JSON_EXTRACT(config, '$.query_timedelta.unit')) AS unit,
             CAST(JSON_UNQUOTE(JSON_EXTRACT(config, '$.query_timedelta.delta')) AS DECIMAL(10,2)) AS delta_value
         FROM alerts.detector
-        WHERE detector_class = 'PaywallHardSubscriberDetector'
+        WHERE detector_class = 'PaywallViewsHardSubscriberDetector'
     ) AS parsed
     ),
     data_window as(

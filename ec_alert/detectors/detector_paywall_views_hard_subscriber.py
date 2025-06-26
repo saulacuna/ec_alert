@@ -3,7 +3,7 @@ from ec_alert.detectors.base import BaseDetector
 from ec_alert.alert.alert_result import AlertResult
 
 
-class PaywallHardSubscriberDetector(BaseDetector):
+class PaywallViewsHardSubscriberDetector(BaseDetector):
     """
     Detector for total PaywallViewsBySubscribers (percentage-based threshold).
 
@@ -16,7 +16,7 @@ class PaywallHardSubscriberDetector(BaseDetector):
         default_visualization_link (str): Grafana panel URL for visual reference.
         default_database_name (str): Target database for query execution.
     """
-    default_query_filename = "detector_paywall_hard_subscriber.sql"
+    default_query_filename = "detector_paywall_views_hard_subscriber.sql"
     default_visualization_link = "https://datos.elconfi.net/d/bee4ef2mrrdhce/sre-admanager-kpis"
     default_database_name = "reporting_sre"
     description: str = "Hourly PaywallHardViews"
