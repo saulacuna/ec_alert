@@ -1,2 +1,11 @@
 build
 ec_alert.egg-info
+.idea
+config.yml
+build/
+__pycache__/
+credentials.json
+client_secrets.json
+*.pyc
+*.pyo
+.env
