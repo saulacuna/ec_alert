@@ -43,7 +43,7 @@ class PaywallHardViewsDetector(BaseDetector):
         sqrt_n = float(result[0].get("sqrt_n") or 0)
         threshold_factor = self.config.threshold()
 
-        self.kpi_value = current / avg if avg else 0
+        self.kpi_value = (current / avg) * 100 if avg else 0
         self.kpi_value_absolute = current
 
         lower = avg - threshold_factor * stddev / sqrt_n
