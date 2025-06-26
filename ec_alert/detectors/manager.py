@@ -97,11 +97,18 @@ class DetectorManager:
                 description = result.get("description")
                 periodicity = result.get("periodicity")
                 evaluation_time = result.get("evaluation_time")
-                result["description"] = json.dumps({
+                lower_bound = result.get("lower_bound")
+                upper_bound = result.get("upper_bound")
+                desc_json = {
                     "message": description,
-                    "periodicity": periodicity.upper(),
+                    "periodicity": periodicity.upper() if periodicity else None,
                     "evaluation_time": evaluation_time
-                })
+                }
+                if lower_bound is not None:
+                    desc_json["lower_bound"] = lower_bound
+                if upper_bound is not None:
+                    desc_json["upper_bound"] = upper_bound
+                result["description"] = json.dumps(desc_json)
                 logging.warning(f"⚠️ Triggered: inserting alert for detector ID {detector_id} -> {class_name}")
                 self.insert_alert(detector_id, result)
             else:
