@@ -46,8 +46,8 @@ class CheckoutSubscribedSuccessWebDetector(BaseDetector):
         self.kpi_value = (current / avg) * 100 if avg else 0
         self.kpi_value_absolute = current
 
-        lower = max(avg - threshold_factor * stddev / sqrt_n,0)
-        upper = avg + threshold_factor * stddev / sqrt_n
+        lower = max(avg - threshold_factor * stddev,0)
+        upper = avg + threshold_factor * stddev
 
         self.triggered = current < lower or current > upper
 
