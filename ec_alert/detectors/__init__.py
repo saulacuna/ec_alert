@@ -1,5 +1,7 @@
 from .detector_ad_unit_tag_to_req_load_time import AdUnitTagToReqLoadTimeDetector
 from .detector_ad_unit_nav_to_req_load_time import AdUnitNavToReqLoadTimeDetector
+from .detector_checkout_subscribed_success_native_app import CheckoutSubscribedSuccessNativeAppDetector
+from .detector_checkout_subscribed_success_web import CheckoutSubscribedSuccessWebDetector
 from .detector_creative_load_time import CreativeLoadTimeDetector
 from .detector_ad_unit_nav_to_tag_load_time import AdUnitNavToTagLoadTimeDetector
 from .detector_paywall_views_dynamic_subscriber import PaywallViewsDynamicSubscriberDetector
@@ -30,4 +32,6 @@ DETECTOR_CLASSES = {
     "PaywallViewsHardTotalDetector": PaywallViewsHardTotalDetector,
     "FixedButtonDetector": FixedButtonDetector,
     "PaymentMethodDetector": PaymentMethodDetector,
+    "CheckoutSubscribedSuccessNativeAppDetector": CheckoutSubscribedSuccessNativeAppDetector,
+    "CheckoutSubscribedSuccessWebDetector": CheckoutSubscribedSuccessWebDetector,
 }

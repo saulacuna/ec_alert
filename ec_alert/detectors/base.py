@@ -108,9 +108,13 @@ class BaseDetector(ABC):
             with mysql.start(self.get_database_name()).connect() as conn:
                 query = self.load_query()
                 result_proxy = conn.execute(text(query)).mappings()
-                rows = [dict(result_proxy.fetchone())] if fetch == "one" else [dict(row) for row in
-                                                                               result_proxy.fetchall()]
-                return rows
+                if fetch == "one":
+                    row = result_proxy.fetchone()
+                    if row is None:
+                        return []
+                    return [dict(row)]
+                else:
+                    return [dict(row) for row in result_proxy.fetchall()]
         except Exception as e:
             return [AlertResult(
                 triggered=True,

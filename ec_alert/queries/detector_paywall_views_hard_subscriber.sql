@@ -54,8 +54,10 @@ SELECT
     STDDEV(dw.views)                                        as stddev_views,
     COUNT(*)                                                AS n_obs,
     SQRT(COUNT(*))                                          AS sqrt_n,
-    avg(dw.views) - 2.5 * STDDEV(dw.views) / SQRT(COUNT(*)) AS lower_bound,
-    avg(dw.views) + 2.5 * STDDEV(dw.views) / SQRT(COUNT(*)) AS upper_bound,
+    avg(dw.views) - 2 * STDDEV(dw.views) / SQRT(COUNT(*))   AS lower_bound_confidence,
+    avg(dw.views) + 2 * STDDEV(dw.views) / SQRT(COUNT(*))   AS upper_bound_confidence,
+    GREATEST(avg(dw.views) - 2 * STDDEV(dw.views), 0)       AS lower_bound_deviation,
+    avg(dw.views) + 2 * STDDEV(dw.views)                    AS upper_bound_deviation,
     d.views                                                 AS current_views
 FROM data_window dw
 JOIN data d ON dw.hours = d.hours
