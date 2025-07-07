@@ -2,7 +2,7 @@ import json
 
 from mattermost.alert import Alert
 from mattermost.attachment import Attachment
-from datetime import datetime
+from ec_alert.alert import ALERT_CATEGORIES
 
 
 def build_alert_payload(alert_data: dict) -> Alert:
@@ -18,6 +18,18 @@ def build_alert_payload(alert_data: dict) -> Alert:
         - visualization_link (str)
         - channel (str)
     """
+    alert_category_key = alert_data.get("alert_category", "default")
+    alert_category = ALERT_CATEGORIES.get(alert_category_key, ALERT_CATEGORIES["default"])
+
+    emoji = alert_category["emoji"]
+    color = alert_category["color"]
+
+    banner = alert_category.get("banner")
+    if banner:
+        banner_text = f"### {banner}\n"
+    else:
+        banner_text = ""
+
     channel = alert_data.get("channel", "general")
     detector_name = alert_data.get("detector_class", "UnknownDetector")
     payload_description = json.loads(alert_data.get("description"))
@@ -36,7 +48,8 @@ def build_alert_payload(alert_data: dict) -> Alert:
     except (ValueError, TypeError):
         pass
 
-    text=f":ec_alert: {tag} {no_data_tag}**ALERT from `{detector_name}`** >> **`{description}`** "
+    # text = f"{banner_text}{emoji} {tag}{no_data_tag}**ALERT from `{detector_name}`** >> **`{description}`**"
+    text = f"{emoji} {tag}{no_data_tag}**ALERT from `{detector_name}`** >> **`{description}`**"
 
     alert = Alert(
         text=text,
@@ -47,27 +60,42 @@ def build_alert_payload(alert_data: dict) -> Alert:
     )
 
     attachment = Attachment()
+    attachment.color = color
 
-    if isinstance(kpi_abs, (int, float)):
+    kpi_label = "Desviación sobre media histórica"
+    if kpi_abs is not None and isinstance(kpi_abs, (int, float)):
         kpi_abs = f"{int(kpi_abs):,}".replace(",", ".")
+        kpi_display = f"**{kpi_value} %** respecto a la media (**{kpi_abs}** observaciones)"
+    else:
+        kpi_display = f"**{kpi_value} %** respecto a la media"
 
     attachment.add_field_by_values(
-        "KPI Value",
-        f"{kpi_value} % ({kpi_abs})",
-        short=True
+        kpi_label,
+        kpi_display,
+        short=False
     )
 
-    threshold_display = str(alert_data.get("threshold", "N/A"))
-    if lower is not None and upper is not None:
-        threshold_display += f" → [{lower:.2f}, {upper:.2f}]"
-    elif lower is not None:
-        threshold_display += f" → > {lower:.2f}"
-    elif upper is not None:
-        threshold_display += f" → < {upper:.2f}"
+    if lower is not None or upper is not None:
+        if lower is not None and upper is not None:
+            threshold_label = "Rango de confianza"
+            threshold_text = f"Se espera que el valor esté entre **{lower:.2f}** y **{upper:.2f}** (intervalo calculado sobre histórico)."
+        elif lower is not None:
+            threshold_label = "Umbral inferior de confianza"
+            threshold_text = f"Se espera que el valor esté por encima de **{lower:.2f}**."
+        else:
+            threshold_label = "Umbral superior de confianza"
+            threshold_text = f"Se espera que el valor esté por debajo de {upper:.2f}."
+    else:
+        threshold_label = "Límite de desviación"
+        threshold_value = alert_data.get("threshold", "N/A")
+        threshold_text = f"Desviación respecto al umbral definido de **{threshold_value}%**."
 
     attachment.add_field_by_values(
-        "Threshold", threshold_display, short=True
+        threshold_label,
+        threshold_text,
+        short=False
     )
+
     attachment.add_field_by_values(
         "Evaluation Time",
         evaluation_time,

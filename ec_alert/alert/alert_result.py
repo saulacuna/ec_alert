@@ -29,6 +29,7 @@ class AlertResult:
     channel: Optional[str] = "N/A"
     periodicity: Optional[str] = None
     evaluation_time: Optional[str] = None
+    alert_category: Optional[str] = None
 
     def __post_init__(self):
         if isinstance(self.kpi_value, float):
@@ -47,7 +48,8 @@ class AlertResult:
             "kpi_value_absolute": self.kpi_value_absolute,
             "threshold": self.threshold,
             "visualization_link": self.visualization_link,
-            "notify_channel": self.channel
+            "notify_channel": self.channel,
+            "alert_category": self.alert_category
         }
 
     @staticmethod

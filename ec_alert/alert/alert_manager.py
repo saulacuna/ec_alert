@@ -58,7 +58,8 @@ class AlertManager:
                 "kpi_value_absolute": alert["kpi_value_absolute"],
                 "threshold": alert["threshold"],
                 "visualization_link": alert["visualization_link"],
-                "channel": alert["notify_channel"]
+                "channel": alert["notify_channel"],
+                "alert_category": alert["alert_category"]
             }
             self.notifier.send_alert(payload)
             self.mark_as_launched(alert["id"])
