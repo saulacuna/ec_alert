@@ -87,7 +87,7 @@ def build_alert_payload(alert_data: dict) -> Alert:
     else:
         threshold_label = "Umbral"
         threshold_value = alert_data.get("threshold", "N/A")
-        threshold_text = f"**{threshold_value}%**."
+        threshold_text = f"**{threshold_value}%**"
 
     attachment.add_field_by_values(
         threshold_label,
