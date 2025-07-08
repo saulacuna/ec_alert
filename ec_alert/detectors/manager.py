@@ -99,10 +99,12 @@ class DetectorManager:
                 evaluation_time = result.get("evaluation_time")
                 lower_bound = result.get("lower_bound")
                 upper_bound = result.get("upper_bound")
+                alert_category = result.get("alert_category")
                 desc_json = {
                     "message": description,
                     "periodicity": periodicity.upper() if periodicity else None,
-                    "evaluation_time": evaluation_time
+                    "evaluation_time": evaluation_time,
+                    "alert_category": alert_category
                 }
                 if lower_bound is not None:
                     desc_json["lower_bound"] = lower_bound
@@ -126,7 +128,8 @@ class DetectorManager:
                 kpi_value_absolute,
                 threshold,
                 visualization_link,
-                notify_channel
+                notify_channel,
+                alert_category
             ) VALUES (
                 :detector_id,
                 :description,
@@ -134,7 +137,8 @@ class DetectorManager:
                 :kpi_value_absolute,
                 :threshold,
                 :visualization_link,
-                :notify_channel
+                :notify_channel,
+                :alert_category
             )
         """)
 
@@ -146,7 +150,8 @@ class DetectorManager:
                 "kpi_value_absolute": result.get("kpi_value_absolute"),
                 "threshold": result.get("threshold"),
                 "visualization_link": result.get("visualization_link"),
-                "notify_channel": result.get("channel")
+                "notify_channel": result.get("channel"),
+                "alert_category": result.get("alert_category")
             })
         logging.info(f"✅ Alert inserted for detector ID {detector_id}")
 

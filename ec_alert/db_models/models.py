@@ -39,3 +39,4 @@ class Alert(Base):
     launched = Column(DateTime, nullable=True, default=None)
     ts = Column(DateTime, server_default=func.now(), onupdate=func.now())
     notify_channel = Column(String(100), nullable=False)
+    alert_category = Column(String(50), default='default')
