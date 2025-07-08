@@ -1,27 +1,27 @@
 ALERT_CATEGORIES = {
     "subscription": {
-        "emoji": "🧾",
+        "emoji": "🔵",
         "color": "#1f77b4",
-        "banner": ":memo: *Alerta de suscripción detectada*"
+        "banner": "SUBSCRIPTION"
     },
     "ads": {
-        "emoji": "📢",
+        "emoji": "🟣",
         "color": "#ce93d8",
-        "banner": ":rotating_light: *Desviación en rendimiento publicitario*"
+        "banner": "ADVERTISING"
     },
     "seo": {
         "emoji": "🔍",
         "color": "#2ca02c",
-        "banner": ":mag: *Alerta SEO detectada*"
+        "banner": "SEO"
     },
     "infra": {
         "emoji": "🖥️",
         "color": "#ff7f0e",
-        "banner": ":warning: *Alerta de infraestructura detectada*"
+        "banner": "INFRA"
     },
     "default": {
         "emoji": "🚨",
         "color": "#cccccc",
-        "banner": ":rotating_light: *Alerta detectada*"
+        "banner": "DEFAULT"
     }
 }

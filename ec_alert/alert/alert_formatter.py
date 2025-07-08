@@ -26,7 +26,7 @@ def build_alert_payload(alert_data: dict) -> Alert:
 
     banner = alert_category.get("banner")
     if banner:
-        banner_text = f"### {banner}\n"
+        banner_text = f"{banner}"
     else:
         banner_text = ""
 
@@ -48,8 +48,7 @@ def build_alert_payload(alert_data: dict) -> Alert:
     except (ValueError, TypeError):
         pass
 
-    # text = f"{banner_text}{emoji} {tag}{no_data_tag}**ALERT from `{detector_name}`** >> **`{description}`**"
-    text = f"{emoji} {tag}{no_data_tag}**ALERT from `{detector_name}`** >> **`{description}`**"
+    text = f"{emoji} {tag}{no_data_tag}**{banner_text} ALERT from `{detector_name}`** >> **`{description}`**"
 
     alert = Alert(
         text=text,
@@ -62,12 +61,12 @@ def build_alert_payload(alert_data: dict) -> Alert:
     attachment = Attachment()
     attachment.color = color
 
-    kpi_label = "Desviación sobre media histórica"
+    kpi_label = "Desviación sobre media"
     if kpi_abs is not None and isinstance(kpi_abs, (int, float)):
         kpi_abs = f"{int(kpi_abs):,}".replace(",", ".")
-        kpi_display = f"**{kpi_value} %** respecto a la media (**{kpi_abs}** observaciones)"
+        kpi_display = f"**{kpi_value}%** (**{kpi_abs}** observaciones)"
     else:
-        kpi_display = f"**{kpi_value} %** respecto a la media"
+        kpi_display = f"**{kpi_value}%**"
 
     attachment.add_field_by_values(
         kpi_label,
@@ -86,9 +85,9 @@ def build_alert_payload(alert_data: dict) -> Alert:
             threshold_label = "Umbral superior de confianza"
             threshold_text = f"Se espera que el valor esté por debajo de {upper:.2f}."
     else:
-        threshold_label = "Límite de desviación"
+        threshold_label = "Umbral"
         threshold_value = alert_data.get("threshold", "N/A")
-        threshold_text = f"Desviación respecto al umbral definido de **{threshold_value}%**."
+        threshold_text = f"**{threshold_value}%**."
 
     attachment.add_field_by_values(
         threshold_label,
@@ -97,13 +96,13 @@ def build_alert_payload(alert_data: dict) -> Alert:
     )
 
     attachment.add_field_by_values(
-        "Evaluation Time",
+        "Hora evaluada",
         evaluation_time,
         short=True
     )
 
     if alert_data.get("visualization_link"):
-        attachment.add_field_by_values("Visualization", alert_data["visualization_link"], short=False)
+        attachment.add_field_by_values("Visualización", alert_data["visualization_link"], short=False)
         attachment.titleLink = alert_data["visualization_link"]
 
     alert.add_attachment(attachment)
