@@ -107,5 +107,6 @@ class AlertResult:
             ),
             channel=detector.config.channel if detector else "N/A",
             periodicity=detector.periodicity if detector else None,
-            evaluation_time=detector.evaluation_time if detector else None
+            evaluation_time=detector.evaluation_time if detector else None,
+            alert_category=detector.config.alert_category if detector else None
         )
