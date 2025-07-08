@@ -61,7 +61,7 @@ def build_alert_payload(alert_data: dict) -> Alert:
     attachment = Attachment()
     attachment.color = color
 
-    kpi_label = "Desviación sobre media"
+    kpi_label = "Desviación sobre media móvil"
     if kpi_abs is not None and isinstance(kpi_abs, (int, float)):
         kpi_abs = f"{int(kpi_abs):,}".replace(",", ".")
         kpi_display = f"**{kpi_value}%** (**{kpi_abs}** observaciones)"
