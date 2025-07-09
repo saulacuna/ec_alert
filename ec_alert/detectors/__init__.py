@@ -15,6 +15,7 @@ from .detector_roba_impressions import RobaImpressionsDetector
 from .detector_ad_unit_creative_load_time import AdUnitCreativeLoadTimeDetector
 from .detector_fixed_button import FixedButtonDetector
 from .detector_payment_method import PaymentMethodDetector
+from .detector_modal_option_page_views_ratio import ModalOptionsPageViewsRatioDetector
 
 DETECTOR_CLASSES = {
     "TotalImpressionsDetector": TotalImpressionsDetector,
@@ -34,4 +35,5 @@ DETECTOR_CLASSES = {
     "PaymentMethodDetector": PaymentMethodDetector,
     "CheckoutSubscribedSuccessNativeAppDetector": CheckoutSubscribedSuccessNativeAppDetector,
     "CheckoutSubscribedSuccessWebDetector": CheckoutSubscribedSuccessWebDetector,
+    "ModalOptionsPageViewsRatioDetector": ModalOptionsPageViewsRatioDetector,
 }
