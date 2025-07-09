@@ -44,7 +44,7 @@ class TotalRevenueDetector(BaseDetector):
         self.kpi_value_absolute = total_revenue
         threshold_value = self.config.threshold()
 
-        self.triggered = percentage <= threshold_value or percentage > (threshold_value + 100)
+        self.triggered = percentage <= threshold_value or percentage > (threshold_value + 150)
 
         return [AlertResult.build(
             triggered=self.triggered,
