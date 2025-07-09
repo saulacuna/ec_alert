@@ -11,7 +11,7 @@ if __name__ == "__main__":
         "kpi_value_absolute": 74,
         "threshold": 15.0,
         "visualization_link": "https://grafana.localhost/alert-detail",
-        "alert_category": "ads",
+        "alert_category": "traffic",
         "channel": "alert-sre-test"
     }
 

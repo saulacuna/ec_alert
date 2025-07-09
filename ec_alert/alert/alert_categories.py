@@ -1,18 +1,23 @@
 ALERT_CATEGORIES = {
     "subscription": {
-        "emoji": "🔵",
-        "color": "#1f77b4",
+        "emoji": "🟠",
+        "color": "#F97F51",
         "banner": "SUBSCRIPTION"
     },
     "ads": {
-        "emoji": "🟣",
-        "color": "#ce93d8",
+        "emoji": "🔵",
+        "color": "#0D3749",
         "banner": "ADVERTISING"
     },
     "seo": {
         "emoji": "🔍",
         "color": "#2ca02c",
         "banner": "SEO"
+    },
+    "traffic": {
+        "emoji": "🟢",
+        "color": "#009384",
+        "banner": "TRAFFIC"
     },
     "infra": {
         "emoji": "🖥️",
