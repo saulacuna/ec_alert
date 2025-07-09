@@ -6,7 +6,7 @@ ALERT_CATEGORIES = {
     },
     "ads": {
         "emoji": "🔵",
-        "color": "#0D3749",
+        "color": "#1f77b4",
         "banner": "ADVERTISING"
     },
     "seo": {
