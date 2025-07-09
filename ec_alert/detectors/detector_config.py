@@ -1,4 +1,6 @@
 from typing import Optional, Dict, Any, Union
+
+from ec_alert.alert.alert_categories import ALERT_CATEGORIES
 from ec_alert.detectors.threshold_config import ThresholdConfig
 
 
@@ -7,6 +9,7 @@ class InvalidDetectorConfig(Exception):
 
 
 class DetectorConfig:
+    VALID_ALERT_CATEGORIES = set(ALERT_CATEGORIES.keys())
     """
     Value object that encapsulates and validates detector runtime configuration.
 
@@ -15,6 +18,7 @@ class DetectorConfig:
         query_path (Optional[str]): SQL file path override.
         visualization_link (Optional[str]): Link to dashboard panel.
         threshold_config (ThresholdConfig): Per-key or default thresholds.
+        alert_category (str): Category for the alert.
         raw (Dict): Original config payload.
     """
 
@@ -34,6 +38,13 @@ class DetectorConfig:
         self.query_path: Optional[str] = raw_config.get("query_path")
         self.visualization_link: Optional[str] = raw_config.get("visualization_link")
         self.query_timedelta: Optional[Dict[str, Union[int, str]]] = raw_config.get("query_timedelta")
+
+        self.alert_category: Optional[str] = raw_config.get("alert_category", "default")
+        if self.alert_category not in self.VALID_ALERT_CATEGORIES:
+            raise InvalidDetectorConfig(
+                f"Invalid alert_category '{self.alert_category}' for {detector_class}. "
+                f"Allowed: {', '.join(self.VALID_ALERT_CATEGORIES)}"
+            )
 
         self.threshold_config: ThresholdConfig = ThresholdConfig(
             raw_config.get("threshold", default_threshold)

@@ -121,7 +121,8 @@ class BaseDetector(ABC):
                 description=f"Query execution failed: {e}",
                 threshold=self.config.threshold(),
                 channel=self.config.channel,
-                visualization_link=self.config.visualization_link or self.get_default_visualization_link()
+                visualization_link=self.config.visualization_link or self.get_default_visualization_link(),
+                alert_category=self.config.alert_category
             ).to_dict()]
 
     def load_query(self) -> str:
@@ -195,7 +196,8 @@ class BaseDetector(ABC):
             "visualization_link": self.config.visualization_link or self.get_default_visualization_link(),
             "channel": self.config.channel,
             "periodicity": self.periodicity,
-            "evaluation_time": self.evaluation_time
+            "evaluation_time": self.evaluation_time,
+            "alert_category": self.config.alert_category
         }
 
         results = []
