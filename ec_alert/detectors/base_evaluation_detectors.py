@@ -28,7 +28,7 @@ class DistributionEvaluationDetector(BaseDetector):
         self.kpi_value = (current / avg) * 100 if avg else 0
         self.kpi_value_absolute = current
 
-        lower = avg - threshold_factor * stddev
+        lower = max(avg - threshold_factor * stddev,0)
         upper = avg + threshold_factor * stddev
 
         self.triggered = current < lower or current > upper
