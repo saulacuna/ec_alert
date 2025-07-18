@@ -14,7 +14,7 @@ delta as (
             JSON_UNQUOTE(JSON_EXTRACT(config, '$.query_timedelta.unit')) AS unit,
             CAST(JSON_UNQUOTE(JSON_EXTRACT(config, '$.query_timedelta.delta')) AS DECIMAL(10,2)) AS delta_value
         FROM alerts.detector
-        WHERE detector_class = 'ModalOptionsPageViewsRatioDetector'
+        WHERE detector_class = 'ModalOptionsClosedPageViewsRatioDetector'
     ) AS parsed
 ),
 raw_data as(
