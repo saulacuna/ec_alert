@@ -16,6 +16,10 @@ from .detector_ad_unit_creative_load_time import AdUnitCreativeLoadTimeDetector
 from .detector_fixed_button import FixedButtonDetector
 from .detector_payment_method import PaymentMethodDetector
 from .detector_modal_option_closed_page_views_ratio import ModalOptionsClosedPageviewsRatioDetector
+from .detector_total_impressions_amp import TotalImpressionsAmpDetector
+from .detector_total_impressions_interior import TotalImpressionsInteriorDetector
+from .detector_total_impressions_portada import TotalImpressionsPortadaDetector
+
 
 DETECTOR_CLASSES = {
     "TotalImpressionsDetector": TotalImpressionsDetector,
@@ -36,4 +40,7 @@ DETECTOR_CLASSES = {
     "CheckoutSubscribedSuccessNativeAppDetector": CheckoutSubscribedSuccessNativeAppDetector,
     "CheckoutSubscribedSuccessWebDetector": CheckoutSubscribedSuccessWebDetector,
     "ModalOptionsClosedPageviewsRatioDetector": ModalOptionsClosedPageviewsRatioDetector,
+    "TotalImpressionsAmpDetector": TotalImpressionsAmpDetector,
+    "TotalImpressionsInteriorDetector": TotalImpressionsInteriorDetector,
+    "TotalImpressionsPortadaDetector": TotalImpressionsPortadaDetector,
 }
