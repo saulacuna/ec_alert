@@ -37,7 +37,7 @@ current_match AS (
     AND hour = hour(now()- INTERVAL 4 HOUR)
 )
 SELECT
-  c.total_revenue AS total_revenue,
+  c.total_revenue AS total,
   AVG(h.total_revenue) AS historical_avg,
   100 * c.total_revenue / AVG(h.total_revenue) AS percentage
 FROM

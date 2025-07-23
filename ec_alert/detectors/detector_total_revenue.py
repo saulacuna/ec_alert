@@ -39,9 +39,9 @@ class TotalRevenueDetector(BaseDetector):
             return result
 
         percentage = float(result[0].get("percentage") or 0)
-        total_revenue = float(result[0].get("total_revenue") or 0)
+        total = float(result[0].get("total") or 0)
         self.kpi_value = percentage
-        self.kpi_value_absolute = total_revenue
+        self.kpi_value_absolute = total
         threshold_value = self.config.threshold()
 
         self.triggered = percentage <= threshold_value or percentage > (threshold_value + 250)
