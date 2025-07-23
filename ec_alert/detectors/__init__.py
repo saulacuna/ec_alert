@@ -19,7 +19,7 @@ from .detector_modal_option_closed_page_views_ratio import ModalOptionsClosedPag
 from .detector_total_impressions_amp import TotalImpressionsAmpDetector
 from .detector_total_impressions_interior import TotalImpressionsInteriorDetector
 from .detector_total_impressions_portada import TotalImpressionsPortadaDetector
-
+from .detector_total_revenue_amp import TotalRevenueAmpDetector
 
 DETECTOR_CLASSES = {
     "TotalImpressionsDetector": TotalImpressionsDetector,
@@ -43,4 +43,5 @@ DETECTOR_CLASSES = {
     "TotalImpressionsAmpDetector": TotalImpressionsAmpDetector,
     "TotalImpressionsInteriorDetector": TotalImpressionsInteriorDetector,
     "TotalImpressionsPortadaDetector": TotalImpressionsPortadaDetector,
+    "TotalRevenueAmpDetector": TotalRevenueAmpDetector,
 }
