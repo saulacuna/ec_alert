@@ -20,6 +20,7 @@ from .detector_total_impressions_amp import TotalImpressionsAmpDetector
 from .detector_total_impressions_interior import TotalImpressionsInteriorDetector
 from .detector_total_impressions_portada import TotalImpressionsPortadaDetector
 from .detector_total_revenue_amp import TotalRevenueAmpDetector
+from .detector_total_revenue_interior import TotalRevenueInteriorDetector
 
 DETECTOR_CLASSES = {
     "TotalImpressionsDetector": TotalImpressionsDetector,
@@ -44,4 +45,5 @@ DETECTOR_CLASSES = {
     "TotalImpressionsInteriorDetector": TotalImpressionsInteriorDetector,
     "TotalImpressionsPortadaDetector": TotalImpressionsPortadaDetector,
     "TotalRevenueAmpDetector": TotalRevenueAmpDetector,
+    "TotalRevenueInteriorDetector": TotalRevenueInteriorDetector,
 }
