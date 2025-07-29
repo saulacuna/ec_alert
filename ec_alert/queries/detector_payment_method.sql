@@ -48,7 +48,8 @@ SELECT
     STDDEV(dw.views)                                        AS stddev_views,
     COUNT(*)                                                AS n_obs,
     SQRT(COUNT(*))                                          AS sqrt_n,
-    d.views                                                 AS current_views
+    d.views                                                 AS current_views,
+    (d.views - avg(dw.views)) /    STDDEV(dw.views)           AS zscore
 FROM data_window dw
 JOIN data d ON dw.hours = d.hours
 WHERE dw.views > 0
