@@ -73,6 +73,6 @@ select time,
        total_impressions,
        historical_avg,
        stddev,
-       (total_impressions - historical_avg) / stddev as z_score,
+       (total_impressions - historical_avg) / stddev as zscore,
        100 * total_impressions / historical_avg as percentage
 from pre_filter, delta where time = curdate() - interval delta hour;
