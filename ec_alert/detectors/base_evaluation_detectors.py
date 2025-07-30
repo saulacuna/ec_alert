@@ -34,6 +34,7 @@ class DistributionEvaluationDetector(BaseDetector):
 
         self.triggered = current < lower or current > upper
         self.critical_evaluate(zscore)
+        self.zscore = zscore
 
         alert_dict = AlertResult.build(
             triggered=self.triggered,
@@ -43,6 +44,8 @@ class DistributionEvaluationDetector(BaseDetector):
 
         alert_dict["lower_bound"] = lower
         alert_dict["upper_bound"] = upper
+        alert_dict["zscore"] = zscore
+        alert_dict["critical_alert"] = self.critical_alert
 
         return [alert_dict]
     
@@ -70,12 +73,18 @@ class MovingAverageDetector(BaseDetector):
         self.kpi_value = percentage
         self.kpi_value_absolute = total
         threshold_value = self.config.threshold()
+        self.zscore = zscore
 
         self.triggered = percentage <= threshold_value
         self.critical_evaluate(zscore)
 
-        return [AlertResult.build(
+        alert_dict = AlertResult.build(
             triggered=self.triggered,
             description=self.description,
             detector=self
-        ).to_dict()]
+        ).to_dict()
+
+        alert_dict["zscore"] = zscore
+        alert_dict["critical_alert"] = self.critical_alert
+
+        return alert_dict

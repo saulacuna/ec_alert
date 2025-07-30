@@ -43,6 +43,8 @@ class RobaImpressionsDetector(BaseDetector):
             value_field="percentage",
             description_template="{key}"
         )
+        self.triggered = bool(alerts)
+        self.critical_evaluate_from_rows(rows)
         for alert_dict in alerts:
             key = alert_dict.get("description", "").split(" ")[0]
             match = next(
@@ -51,12 +53,12 @@ class RobaImpressionsDetector(BaseDetector):
             )
             if match:
                 alert_dict["kpi_value_absolute"] = float(match.get("total_impressions", 0))
+                alert_dict["zscore"] = float(match.get("zscore", 0))
 
             viz = alert_dict.get("visualization_link")
             if viz and "{item}" in viz:
                 alert_dict["visualization_link"] = viz.replace("{item}", key)
-
-        self.triggered = bool(alerts)
+            alert_dict["critical_alert"] = self.critical_alert
 
         if not alerts:
             self.kpi_value = None

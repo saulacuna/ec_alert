@@ -53,6 +53,7 @@ current_match AS (
     AND hour = hour(now()- INTERVAL delta HOUR)
 )
 SELECT
+    c.date, c.hour,
   c.total_impressions AS total,
   AVG(h.total_impressions) AS historical_avg,
     STDDEV(h.total_impressions) AS historical_stddev,

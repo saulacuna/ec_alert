@@ -40,14 +40,22 @@ class TotalRevenueDetector(BaseDetector):
 
         percentage = float(result[0].get("percentage") or 0)
         total = float(result[0].get("total") or 0)
+        zscore = float(result[0].get("zscore") or 0)
         self.kpi_value = percentage
         self.kpi_value_absolute = total
+        self.zscore = zscore
         threshold_value = self.config.threshold()
 
         self.triggered = percentage <= threshold_value or percentage > (threshold_value + 250)
+        self.critical_evaluate(zscore)
 
-        return [AlertResult.build(
+        alert_dict = AlertResult.build(
             triggered=self.triggered,
             description=self.description,
             detector=self
-        ).to_dict()]
+        ).to_dict()
+
+        alert_dict["zscore"] = zscore
+        alert_dict["critical_alert"] = self.critical_alert
+
+        return alert_dict

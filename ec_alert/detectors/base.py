@@ -22,7 +22,7 @@ class BaseDetector(ABC):
     name: str = ""
     kpi_value: Optional[float] = None
     triggered: Optional[bool] = None
-    critical_triggered: Optional[bool] = None
+    critical_alert: Optional[bool] = None
     config: DetectorConfig = field(init=False)
 
     def __init__(self, **kwargs):
@@ -34,7 +34,8 @@ class BaseDetector(ABC):
         self.kpi_value = None
         self.kpi_value_absolute = None
         self.triggered = None
-        self.critical_triggered = False
+        self.critical_alert = False
+        self.zscore = None
         self.schedule = kwargs.pop("__schedule__", None)
         self.config = DetectorConfig(kwargs, detector_class=self.__class__.__name__)
 
@@ -53,15 +54,31 @@ class BaseDetector(ABC):
         Executes the critical detector logic using double control:
         1. Alert must be triggered
         2. Z-score must be >= threshold
-        
+
         Subclasses can override this method for custom critical evaluation logic.
-        
+
         Args:
             zscore (float): Z-score value from query result
             zscore_threshold (float): Minimum z-score for critical alert (default: 3.5)
         """
-        if self.triggered and zscore >= zscore_threshold:
-            self.critical_triggered = True
+        if self.triggered and abs(zscore) >= zscore_threshold:
+            self.critical_alert = True
+
+    def critical_evaluate_from_rows(self, rows: List[Dict], zscore_field: str = "zscore"):
+        """
+        Centralized evaluation of critical_alert based on zscore in rows.
+        Sets self.critical_alert to True if any row meets zscore threshold.
+        """
+        for row in rows:
+            z = row.get(zscore_field)
+            if z is not None:
+                try:
+                    z = float(z)
+                    self.critical_evaluate(zscore=z)
+                    if self.critical_alert:
+                        return
+                except (ValueError, TypeError):
+                    continue
 
     def get_default_query_filename(self) -> str:
         """
@@ -139,7 +156,8 @@ class BaseDetector(ABC):
                 threshold=self.config.threshold(),
                 channel=self.config.channel,
                 visualization_link=self.config.visualization_link or self.get_default_visualization_link(),
-                alert_category=self.config.alert_category
+                alert_category=self.config.alert_category,
+                critical_alert=self.critical_alert,
             ).to_dict()]
 
     def load_query(self) -> str:
@@ -214,7 +232,8 @@ class BaseDetector(ABC):
             "channel": self.config.channel,
             "periodicity": self.periodicity,
             "evaluation_time": self.evaluation_time,
-            "alert_category": self.config.alert_category
+            "alert_category": self.config.alert_category,
+            "critical_alert": self.critical_alert
         }
 
         results = []

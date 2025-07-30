@@ -1,3 +1,4 @@
+from asn1crypto.core import Boolean
 from sqlalchemy import (
     Column, Integer, String, Text, Float, DateTime, ForeignKey, func, JSON
 )
@@ -40,3 +41,4 @@ class Alert(Base):
     ts = Column(DateTime, server_default=func.now(), onupdate=func.now())
     notify_channel = Column(String(100), nullable=False)
     alert_category = Column(String(50), default='default')
+    critical_alert = Column(Boolean, default=False)
