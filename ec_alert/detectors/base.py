@@ -48,10 +48,17 @@ class BaseDetector(ABC):
         """
         pass
 
-    @abstractmethod
     def critical_evaluate(self, zscore, zscore_threshold: float = 3.5):
         """
-        Executes the critical detector logic and returns true.
+        Executes the critical detector logic using double control:
+        1. Alert must be triggered
+        2. Z-score must be >= threshold
+        
+        Subclasses can override this method for custom critical evaluation logic.
+        
+        Args:
+            zscore (float): Z-score value from query result
+            zscore_threshold (float): Minimum z-score for critical alert (default: 3.5)
         """
         if self.triggered and zscore >= zscore_threshold:
             self.critical_triggered = True
