@@ -22,6 +22,7 @@ class BaseDetector(ABC):
     name: str = ""
     kpi_value: Optional[float] = None
     triggered: Optional[bool] = None
+    critical_triggered: Optional[bool] = None
     config: DetectorConfig = field(init=False)
 
     def __init__(self, **kwargs):
@@ -33,6 +34,7 @@ class BaseDetector(ABC):
         self.kpi_value = None
         self.kpi_value_absolute = None
         self.triggered = None
+        self.critical_triggered = False
         self.schedule = kwargs.pop("__schedule__", None)
         self.config = DetectorConfig(kwargs, detector_class=self.__class__.__name__)
 
@@ -45,6 +47,14 @@ class BaseDetector(ABC):
             List[Dict]: List of AlertResult dictionaries.
         """
         pass
+
+    @abstractmethod
+    def critical_evaluate(self, zscore, zscore_threshold: float = 3.5):
+        """
+        Executes the critical detector logic and returns true.
+        """
+        if self.triggered and zscore >= zscore_threshold:
+            self.critical_triggered = True
 
     def get_default_query_filename(self) -> str:
         """
