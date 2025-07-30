@@ -19,6 +19,7 @@ class AlertResult:
         visualization_link (Optional[str]): URL to monitoring panel.
         channel (Optional[str]): Channel where the alert should be sent.
         periodicity (Optional[str]): Inferred periodicity (e.g., hourly, daily).
+        critical_alert (bool): Whether this is a critical alert requiring @here.
     """
     triggered: bool
     description: str
@@ -30,6 +31,7 @@ class AlertResult:
     periodicity: Optional[str] = None
     evaluation_time: Optional[str] = None
     alert_category: Optional[str] = None
+    critical_alert: bool = False
 
     def __post_init__(self):
         if isinstance(self.kpi_value, float):
@@ -108,5 +110,6 @@ class AlertResult:
             channel=detector.config.channel if detector else "N/A",
             periodicity=detector.periodicity if detector else None,
             evaluation_time=detector.evaluation_time if detector else None,
-            alert_category=detector.config.alert_category if detector else None
+            alert_category=detector.config.alert_category if detector else None,
+            critical_alert=getattr(detector, "critical_triggered", False) if detector else False
         )
