@@ -53,7 +53,8 @@ SELECT
     avg(dw.views) + 2.5 * STDDEV(dw.views) / SQRT(COUNT(*)) AS upper_bound_confidence,
     GREATEST(avg(dw.views) - 2.5 * STDDEV(dw.views), 0)     AS lower_bound_deviation,
     avg(dw.views) + 2.5 * STDDEV(dw.views)                  AS upper_bound_deviation,
-    d.views                                                 AS current_views
+    d.views                                                 AS current_views,
+    (d.views - avg(dw.views)) /    STDDEV(dw.views)           AS zscore
 FROM data_window dw
 JOIN data d ON dw.hours = d.hours
 WHERE dw.views > 0
