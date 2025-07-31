@@ -54,7 +54,8 @@ SELECT
     SQRT(COUNT(*))                                          AS sqrt_n,
     avg(dw.views) - 1.28 * STDDEV(dw.views) / SQRT(COUNT(*)) AS lower_bound,
     avg(dw.views) + 1.28 * STDDEV(dw.views) / SQRT(COUNT(*)) AS upper_bound,
-    d.views                                                 AS current_views
+    d.views                                                 AS current_views,
+    (d.views - avg(dw.views)) /    STDDEV(dw.views)           AS zscore
 FROM data_window dw
 JOIN data d ON dw.hours = d.hours
 WHERE dw.views > 0
