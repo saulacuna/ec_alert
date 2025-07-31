@@ -129,7 +129,8 @@ class DetectorManager:
                 threshold,
                 visualization_link,
                 notify_channel,
-                alert_category
+                alert_category,
+                critical_alert
             ) VALUES (
                 :detector_id,
                 :description,
@@ -138,7 +139,8 @@ class DetectorManager:
                 :threshold,
                 :visualization_link,
                 :notify_channel,
-                :alert_category
+                :alert_category,
+                :critical_alert
             )
         """)
 
@@ -151,7 +153,8 @@ class DetectorManager:
                 "threshold": result.get("threshold"),
                 "visualization_link": result.get("visualization_link"),
                 "notify_channel": result.get("channel"),
-                "alert_category": result.get("alert_category")
+                "alert_category": result.get("alert_category"),
+                "critical_alert": result.get("critical_alert", False)
             })
         logging.info(f"✅ Alert inserted for detector ID {detector_id}")
 

@@ -19,6 +19,7 @@ class DetectorConfig:
         visualization_link (Optional[str]): Link to dashboard panel.
         threshold_config (ThresholdConfig): Per-key or default thresholds.
         alert_category (str): Category for the alert.
+        critical_alert (bool): Whether to notify @here on critical alerts.
         raw (Dict): Original config payload.
     """
 
@@ -45,7 +46,7 @@ class DetectorConfig:
                 f"Invalid alert_category '{self.alert_category}' for {detector_class}. "
                 f"Allowed: {', '.join(self.VALID_ALERT_CATEGORIES)}"
             )
-
+        self.critical_alert = raw_config.get("critical_alert", False)
         self.threshold_config: ThresholdConfig = ThresholdConfig(
             raw_config.get("threshold", default_threshold)
         )

@@ -59,7 +59,8 @@ class AlertManager:
                 "threshold": alert["threshold"],
                 "visualization_link": alert["visualization_link"],
                 "channel": alert["notify_channel"],
-                "alert_category": alert["alert_category"]
+                "alert_category": alert["alert_category"],
+                "critical_alert": alert["critical_alert"]
             }
             self.notifier.send_alert(payload)
             self.mark_as_launched(alert["id"])
