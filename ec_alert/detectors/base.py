@@ -49,7 +49,7 @@ class BaseDetector(ABC):
         """
         pass
 
-    def critical_evaluate(self, zscore, zscore_threshold: float = 3.5):
+    def critical_evaluate(self, zscore, zscore_threshold: float = 5):
         """
         Executes the critical detector logic using double control:
         1. Alert must be triggered
