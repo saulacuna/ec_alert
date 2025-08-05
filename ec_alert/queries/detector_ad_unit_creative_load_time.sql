@@ -15,6 +15,8 @@ GROUP BY
   CONCAT(device_category, "_", ad_unit_1, "_", ad_unit_2)
 HAVING
   device_ad_unit IS NOT NULL
+  AND (device_ad_unit LIKE '%home%'
+  OR device_ad_unit LIKE '%amp%')
 ORDER BY
   day DESC,
   percentage DESC,
