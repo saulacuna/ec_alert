@@ -283,10 +283,10 @@ class BaseDetector(ABC):
         Returns:
             List[Dict]: AlertResult dictionaries (one per violated threshold).
         """
-        print(f"🔍 DEBUG build_alerts_from_rows called:")
-        print(f"  Total rows: {len(rows)}")
-        print(f"  key_field: {key_field}")
-        print(f"  value_field: {value_field}")
+        logging.DEBUG(f"🔍 DEBUG build_alerts_from_rows called:")
+        logging.DEBUG(f"  Total rows: {len(rows)}")
+        logging.DEBUG(f"  key_field: {key_field}")
+        logging.DEBUG(f"  value_field: {value_field}")
         
         thresholds = self.config.threshold_config
         common = {
@@ -303,22 +303,22 @@ class BaseDetector(ABC):
             key = row.get(key_field)
             threshold = thresholds.get(key)
             
-            print(f"    key: {key}")
-            print(f"    threshold: {threshold}")
+            logging.DEBUG(f"    key: {key}")
+            logging.DEBUG(f"    threshold: {threshold}")
             
             if threshold is None:
-                print(f"    ⚠️ Skipping - no threshold found for key '{key}'")
+                logging.INFO(f"    ⚠️ Skipping - no threshold found for key '{key}'")
                 continue
 
             value = float(row[value_field])
             comparison_result = comparator(value, threshold)
-            print(f"    value: {value}")
-            print(f"    comparator({value}, {threshold}): {comparison_result}")
+            logging.DEBUG(f"    value: {value}")
+            logging.DEBUG(f"    comparator({value}, {threshold}): {comparison_result}")
             
             if comparison_result:
-                print(f"    ✅ Threshold violated, calling is_row_critical...")
+                logging.DEBUG.DEBUGint(f"    ✅ Threshold violated, calling is_row_critical...")
                 row_is_critical = self.is_row_critical(row)
-                print(f"    is_row_critical result: {row_is_critical}")
+                logging.DEBUG(f"    is_row_critical result: {row_is_critical}")
                 
                 alert = AlertResult.from_row_dict(
                     row,
@@ -331,9 +331,9 @@ class BaseDetector(ABC):
 
                 alert["critical_alert"] = row_is_critical
                 results.append(alert)
-                print(f"    ✅ Alert created with critical_alert: {row_is_critical}")
+                logging.DEBUG(f"    ✅ Alert created with critical_alert: {row_is_critical}")
             else:
-                print(f"    ❌ Threshold not violated, skipping")
+                logging.INFO(f"    ❌ Threshold not violated, skipping")
 
         return results
 
