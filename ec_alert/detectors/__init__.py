@@ -4,10 +4,12 @@ from .detector_checkout_subscribed_success_native_app import CheckoutSubscribedS
 from .detector_checkout_subscribed_success_web import CheckoutSubscribedSuccessWebDetector
 from .detector_creative_load_time import CreativeLoadTimeDetector
 from .detector_ad_unit_nav_to_tag_load_time import AdUnitNavToTagLoadTimeDetector
+from .detector_nav_to_req_load_time import NavToReqTimeDetector
 from .detector_paywall_views_dynamic_subscriber import PaywallViewsDynamicSubscriberDetector
 from .detector_paywall_views_dynamic_total import PaywallViewsDynamicTotalDetector
 from .detector_paywall_views_hard_subscriber import PaywallViewsHardSubscriberDetector
 from .detector_paywall_views_hard_total import PaywallViewsHardTotalDetector
+from .detector_tag_to_req_load_time import TagToReqTimeDetector
 from .detector_total_impressions import TotalImpressionsDetector
 from .detector_total_revenue import TotalRevenueDetector
 from .detector_mega_impressions import MegaImpressionsDetector
@@ -48,4 +50,6 @@ DETECTOR_CLASSES = {
     "TotalRevenueAmpDetector": TotalRevenueAmpDetector,
     "TotalRevenueInteriorDetector": TotalRevenueInteriorDetector,
     "TotalRevenuePortadaDetector": TotalRevenuePortadaDetector,
+    "TagToReqTimeDetector": TagToReqTimeDetector,
+    "NavToReqTimeDetector": NavToReqTimeDetector,
 }
