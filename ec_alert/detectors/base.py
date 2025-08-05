@@ -112,36 +112,29 @@ class BaseDetector(ABC):
         Returns:
             bool: True if row meets critical criteria
         """
-        print(f"🔍 DEBUG is_row_critical called:")
-        print(f"  row keys: {list(row.keys())}")
-        print(f"  zscore_field: {zscore_field}")
-        print(f"  zscore_threshold: {zscore_threshold}")
-        
+
         z = row.get(zscore_field)
-        print(f"  z from row: {z}")
+        logging.DEBUG(f"  z from row: {z}")
         
         if z is None:
-            print(f"  ❌ zscore field '{zscore_field}' not found in row")
+            logging.info(f"  ❌ zscore field '{zscore_field}' not found in row")
             return False
             
         try:
             z = float(z)
-            print(f"  z as float: {z}")
-            print(f"  abs(z): {abs(z)}")
-            print(f"  abs(z) >= zscore_threshold: {abs(z)} >= {zscore_threshold} = {abs(z) >= zscore_threshold}")
-            
-            # Check base z-score condition
+            logging.DEBUG(f"  z as float: {z}")
+            logging.DEBUG(f"  abs(z): {abs(z)}")
+            logging.DEBUG(f"  abs(z) >= zscore_threshold: {abs(z)} >= {zscore_threshold} = {abs(z) >= zscore_threshold}")
+
             if abs(z) >= zscore_threshold:
-                print(f"  ✅ Base condition met, calling _additional_verification...")
-                # Check additional verification with row context
-                # Remove 'zscore' from row to avoid parameter conflict
+                logging.DEBUG(f"  ✅ Base condition met, calling _additional_verification...")
                 row_context = {k: v for k, v in row.items() if k != zscore_field}
                 return self._additional_verification(z, zscore_threshold, **row_context)
             else:
-                print(f"  ❌ Base condition not met, returning False")
+                logging.DEBUG(f"  ❌ Base condition not met, returning False")
                 return False
         except (ValueError, TypeError) as e:
-            print(f"  ❌ Error converting zscore to float: {e}")
+            logging.ERROR(f"  ❌ Error converting zscore to float: {e}")
             return False
 
     def get_default_query_filename(self) -> str:
