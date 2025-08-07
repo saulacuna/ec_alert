@@ -49,36 +49,93 @@ class BaseDetector(ABC):
         """
         pass
 
-    def critical_evaluate(self, zscore, zscore_threshold: float = 5):
+    def critical_evaluate(self, zscore, zscore_threshold: float = 5, **context):
         """
         Executes the critical detector logic using double control:
         1. Alert must be triggered
         2. Z-score must be >= threshold
+        3. Additional verification based on detector type (if implemented)
 
-        Subclasses can override this method for custom critical evaluation logic.
+        Subclasses can override _additional_verification() for custom critical evaluation logic.
 
         Args:
             zscore (float): Z-score value from query result
-            zscore_threshold (float): Minimum z-score for critical alert (default: 3.5)
+            zscore_threshold (float): Minimum z-score for critical alert (default: 5)
+            **context: Additional context data for verification (percentage, avg, stddev, etc.)
         """
         if self.triggered and abs(zscore) >= zscore_threshold:
-            self.critical_alert = True
+            if self._additional_verification(zscore, zscore_threshold, **context):
+                self.critical_alert = True
+
+    def _additional_verification(self, zscore, zscore_threshold: float, **context) -> bool:
+        """
+        Additional verification logic that can be overridden by subclasses.
+        Default implementation returns True (no additional verification).
+        
+        Args:
+            zscore (float): Z-score value
+            zscore_threshold (float): Base z-score threshold
+            **context: Additional context data from the specific detector
+            
+        Returns:
+            bool: True if additional verification passes
+        """
+        return True
 
     def critical_evaluate_from_rows(self, rows: List[Dict], zscore_field: str = "zscore"):
         """
         Centralized evaluation of critical_alert based on zscore in rows.
-        Sets self.critical_alert to True if any row meets zscore threshold.
+        Now passes contextual data to critical_evaluate for enhanced verification.
+        Sets self.critical_alert to True if any row meets both zscore and additional criteria.
         """
         for row in rows:
             z = row.get(zscore_field)
             if z is not None:
                 try:
                     z = float(z)
-                    self.critical_evaluate(zscore=z)
+                    self.critical_evaluate(zscore=z, **row)
                     if self.critical_alert:
                         return
                 except (ValueError, TypeError):
                     continue
+
+    def is_row_critical(self, row: Dict, zscore_field: str = "zscore", zscore_threshold: float = 5) -> bool:
+        """
+        Evaluates if a single row meets critical criteria without affecting detector state.
+        Useful for individual row evaluation in build_alerts_from_rows.
+        
+        Args:
+            row (Dict): Row data from query results
+            zscore_field (str): Field name containing the z-score
+            zscore_threshold (float): Minimum z-score for critical alert
+            
+        Returns:
+            bool: True if row meets critical criteria
+        """
+
+        z = row.get(zscore_field)
+        logging.DEBUG(f"  z from row: {z}")
+        
+        if z is None:
+            logging.info(f"  ❌ zscore field '{zscore_field}' not found in row")
+            return False
+            
+        try:
+            z = float(z)
+            logging.DEBUG(f"  z as float: {z}")
+            logging.DEBUG(f"  abs(z): {abs(z)}")
+            logging.DEBUG(f"  abs(z) >= zscore_threshold: {abs(z)} >= {zscore_threshold} = {abs(z) >= zscore_threshold}")
+
+            if abs(z) >= zscore_threshold:
+                logging.DEBUG(f"  ✅ Base condition met, calling _additional_verification...")
+                row_context = {k: v for k, v in row.items() if k != zscore_field}
+                return self._additional_verification(z, zscore_threshold, **row_context)
+            else:
+                logging.DEBUG(f"  ❌ Base condition not met, returning False")
+                return False
+        except (ValueError, TypeError) as e:
+            logging.ERROR(f"  ❌ Error converting zscore to float: {e}")
+            return False
 
     def get_default_query_filename(self) -> str:
         """
@@ -226,25 +283,43 @@ class BaseDetector(ABC):
         Returns:
             List[Dict]: AlertResult dictionaries (one per violated threshold).
         """
+        logging.DEBUG(f"🔍 DEBUG build_alerts_from_rows called:")
+        logging.DEBUG(f"  Total rows: {len(rows)}")
+        logging.DEBUG(f"  key_field: {key_field}")
+        logging.DEBUG(f"  value_field: {value_field}")
+        
         thresholds = self.config.threshold_config
         common = {
             "visualization_link": self.config.visualization_link or self.get_default_visualization_link(),
             "channel": self.config.channel,
             "periodicity": self.periodicity,
             "evaluation_time": self.evaluation_time,
-            "alert_category": self.config.alert_category,
-            "critical_alert": self.critical_alert
+            "alert_category": self.config.alert_category
         }
 
         results = []
-        for row in rows:
+        for i, row in enumerate(rows):
+            print(f"  🔍 Processing row {i+1}/{len(rows)}:")
             key = row.get(key_field)
             threshold = thresholds.get(key)
+            
+            logging.DEBUG(f"    key: {key}")
+            logging.DEBUG(f"    threshold: {threshold}")
+            
             if threshold is None:
+                logging.INFO(f"    ⚠️ Skipping - no threshold found for key '{key}'")
                 continue
 
             value = float(row[value_field])
-            if comparator(value, threshold):
+            comparison_result = comparator(value, threshold)
+            logging.DEBUG(f"    value: {value}")
+            logging.DEBUG(f"    comparator({value}, {threshold}): {comparison_result}")
+            
+            if comparison_result:
+                logging.DEBUG.DEBUGint(f"    ✅ Threshold violated, calling is_row_critical...")
+                row_is_critical = self.is_row_critical(row)
+                logging.DEBUG(f"    is_row_critical result: {row_is_critical}")
+                
                 alert = AlertResult.from_row_dict(
                     row,
                     threshold=threshold,
@@ -253,7 +328,12 @@ class BaseDetector(ABC):
                     description_template=description_template,
                     **common
                 ).to_dict()
+
+                alert["critical_alert"] = row_is_critical
                 results.append(alert)
+                logging.DEBUG(f"    ✅ Alert created with critical_alert: {row_is_critical}")
+            else:
+                logging.INFO(f"    ❌ Threshold not violated, skipping")
 
         return results
 

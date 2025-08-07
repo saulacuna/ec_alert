@@ -1,3 +1,4 @@
+import logging
 from typing import List, Dict
 from ec_alert.detectors.base import BaseDetector
 from ec_alert.alert.alert_result import AlertResult
@@ -5,9 +6,38 @@ from ec_alert.alert.alert_result import AlertResult
 
 class DistributionEvaluationDetector(BaseDetector):
     """
-    Base class for distribution evaluation detectors.
-    This class is intended
+    Base class for distribution evaluation detectors with enhanced critical evaluation.
     """
+    
+    def _additional_verification(self, zscore, zscore_threshold: float, **context) -> bool:
+        """
+        Enhanced verification for DistributionEvaluationDetector:
+        Combines zscore with statistical robustness measures.
+        
+        Uses multiple statistical indicators to ensure the anomaly is both
+        statistically significant and robust.
+        """
+        current_views = context.get("current_views")
+        historical_avg_views = context.get("historical_avg_views")
+        stddev_views = context.get("stddev_views")
+        
+        if any(val is None for val in [current_views, historical_avg_views, stddev_views]):
+            return True
+            
+        current = float(current_views)
+        avg = float(historical_avg_views)
+        stddev = float(stddev_views)
+        
+        if stddev == 0:
+            return True
+        normalized_distance = abs(current - avg) / stddev
+        statistical_robustness = normalized_distance >= 2.0
+        consistency_factor = min(normalized_distance / 3.0, 1.0)
+        adjusted_threshold = zscore_threshold * (1 - consistency_factor * 0.3)
+        zscore_condition = abs(zscore) >= adjusted_threshold
+        
+        return zscore_condition and statistical_robustness
+        
     def evaluate(self) -> List[Dict]:
         """
         Executes the impressions query and evaluates KPI against a dynamic deviation-based threshold.
@@ -33,7 +63,13 @@ class DistributionEvaluationDetector(BaseDetector):
         upper = avg + threshold_factor * stddev
 
         self.triggered = current < lower or current > upper
-        self.critical_evaluate(zscore)
+
+        self.critical_evaluate(
+            zscore, 
+            current_views=current,
+            historical_avg_views=avg,
+            stddev_views=stddev
+        )
         self.zscore = zscore
 
         alert_dict = AlertResult.build(
@@ -52,9 +88,39 @@ class DistributionEvaluationDetector(BaseDetector):
 
 class MovingAverageDetector(BaseDetector):
     """
-    Base class for moving average detectors.
-    This class is intended
+    Base class for moving average detectors with enhanced critical evaluation.
     """
+    
+    def _additional_verification(self, zscore, zscore_threshold: float, **context) -> bool:
+        """
+        Enhanced verification for MovingAverageDetector:
+        Adjusts zscore threshold based on proximity to threshold value.
+        
+        The closer the percentage is to the threshold, the more strict we become
+        with the zscore requirement to avoid borderline false positives.
+        """
+        percentage = context.get("percentage")
+        if percentage is None:
+            percentage = context.get("kpi_value")
+
+        if percentage is None:
+            return True
+
+        try:
+            percentage = float(percentage)
+            threshold_value = float(self.config.threshold())
+        except (ValueError, TypeError) as e:
+            logging.ERROR(f"  ⚠️ Error converting to float: {e}")
+            return True
+
+        if percentage <= threshold_value:
+            confidence_penalty = (threshold_value - percentage) / threshold_value
+        else:
+            confidence_penalty = 0
+        adjusted_threshold = zscore_threshold * (1 + confidence_penalty * 0.5)
+        result = abs(zscore) >= adjusted_threshold
+        return result
+
     def evaluate(self) -> List[Dict]:
         """
         Executes the query and evaluates KPI against threshold.
@@ -76,7 +142,8 @@ class MovingAverageDetector(BaseDetector):
         self.zscore = zscore
 
         self.triggered = percentage <= threshold_value
-        self.critical_evaluate(zscore)
+
+        self.critical_evaluate(zscore, percentage=percentage, total=total)
 
         alert_dict = AlertResult.build(
             triggered=self.triggered,

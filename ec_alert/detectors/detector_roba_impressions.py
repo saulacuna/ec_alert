@@ -1,9 +1,9 @@
 from typing import List, Dict
-from ec_alert.detectors.base import BaseDetector
+from ec_alert.detectors.base_evaluation_detectors import MovingAverageDetector
 from ec_alert.alert.alert_result import AlertResult
 
 
-class RobaImpressionsDetector(BaseDetector):
+class RobaImpressionsDetector(MovingAverageDetector):
     """
     Detector for daily 'roba' impressions per section (percentage-based threshold).
 
@@ -58,7 +58,7 @@ class RobaImpressionsDetector(BaseDetector):
             viz = alert_dict.get("visualization_link")
             if viz and "{item}" in viz:
                 alert_dict["visualization_link"] = viz.replace("{item}", key)
-            alert_dict["critical_alert"] = self.critical_alert
+            # Note: critical_alert already set by build_alerts_from_rows with individual evaluation
 
         if not alerts:
             self.kpi_value = None

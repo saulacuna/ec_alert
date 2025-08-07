@@ -1,9 +1,9 @@
 from typing import List, Dict
-from ec_alert.detectors.base import BaseDetector
+from ec_alert.detectors.base_evaluation_detectors import MovingAverageDetector
 from ec_alert.alert.alert_result import AlertResult
 
 
-class MegaImpressionsDetector(BaseDetector):
+class MegaImpressionsDetector(MovingAverageDetector):
     """
     Detector for daily mega impressions per section (percentage-based threshold).
 
@@ -58,8 +58,6 @@ class MegaImpressionsDetector(BaseDetector):
             viz = alert_dict.get("visualization_link")
             if viz and "{item}" in viz:
                 alert_dict["visualization_link"] = viz.replace("{item}", key)
-            alert_dict["critical_alert"] = self.critical_alert
-
         if not alerts:
             self.kpi_value = None
             alerts = [AlertResult.build(
