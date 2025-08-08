@@ -114,7 +114,7 @@ class BaseDetector(ABC):
         """
 
         z = row.get(zscore_field)
-        logging.DEBUG(f"  z from row: {z}")
+        logging.debug(f"  z from row: {z}")
         
         if z is None:
             logging.info(f"  ❌ zscore field '{zscore_field}' not found in row")
@@ -122,16 +122,16 @@ class BaseDetector(ABC):
             
         try:
             z = float(z)
-            logging.DEBUG(f"  z as float: {z}")
-            logging.DEBUG(f"  abs(z): {abs(z)}")
-            logging.DEBUG(f"  abs(z) >= zscore_threshold: {abs(z)} >= {zscore_threshold} = {abs(z) >= zscore_threshold}")
+            logging.debug(f"  z as float: {z}")
+            logging.debug(f"  abs(z): {abs(z)}")
+            logging.debug(f"  abs(z) >= zscore_threshold: {abs(z)} >= {zscore_threshold} = {abs(z) >= zscore_threshold}")
 
             if abs(z) >= zscore_threshold:
-                logging.DEBUG(f"  ✅ Base condition met, calling _additional_verification...")
+                logging.debug(f"  ✅ Base condition met, calling _additional_verification...")
                 row_context = {k: v for k, v in row.items() if k != zscore_field}
                 return self._additional_verification(z, zscore_threshold, **row_context)
             else:
-                logging.DEBUG(f"  ❌ Base condition not met, returning False")
+                logging.debug(f"  ❌ Base condition not met, returning False")
                 return False
         except (ValueError, TypeError) as e:
             logging.ERROR(f"  ❌ Error converting zscore to float: {e}")
@@ -283,10 +283,10 @@ class BaseDetector(ABC):
         Returns:
             List[Dict]: AlertResult dictionaries (one per violated threshold).
         """
-        logging.DEBUG(f"🔍 DEBUG build_alerts_from_rows called:")
-        logging.DEBUG(f"  Total rows: {len(rows)}")
-        logging.DEBUG(f"  key_field: {key_field}")
-        logging.DEBUG(f"  value_field: {value_field}")
+        logging.debug(f"🔍 DEBUG build_alerts_from_rows called:")
+        logging.debug(f"  Total rows: {len(rows)}")
+        logging.debug(f"  key_field: {key_field}")
+        logging.debug(f"  value_field: {value_field}")
         
         thresholds = self.config.threshold_config
         common = {
@@ -303,22 +303,22 @@ class BaseDetector(ABC):
             key = row.get(key_field)
             threshold = thresholds.get(key)
             
-            logging.DEBUG(f"    key: {key}")
-            logging.DEBUG(f"    threshold: {threshold}")
+            logging.debug(f"    key: {key}")
+            logging.debug(f"    threshold: {threshold}")
             
             if threshold is None:
-                logging.INFO(f"    ⚠️ Skipping - no threshold found for key '{key}'")
+                logging.info(f"    ⚠️ Skipping - no threshold found for key '{key}'")
                 continue
 
             value = float(row[value_field])
             comparison_result = comparator(value, threshold)
-            logging.DEBUG(f"    value: {value}")
-            logging.DEBUG(f"    comparator({value}, {threshold}): {comparison_result}")
+            logging.debug(f"    value: {value}")
+            logging.debug(f"    comparator({value}, {threshold}): {comparison_result}")
             
             if comparison_result:
-                logging.DEBUG.DEBUGint(f"    ✅ Threshold violated, calling is_row_critical...")
+                logging.debug(f"    ✅ Threshold violated, calling is_row_critical...")
                 row_is_critical = self.is_row_critical(row)
-                logging.DEBUG(f"    is_row_critical result: {row_is_critical}")
+                logging.debug(f"    is_row_critical result: {row_is_critical}")
                 
                 alert = AlertResult.from_row_dict(
                     row,
@@ -331,9 +331,9 @@ class BaseDetector(ABC):
 
                 alert["critical_alert"] = row_is_critical
                 results.append(alert)
-                logging.DEBUG(f"    ✅ Alert created with critical_alert: {row_is_critical}")
+                logging.debug(f"    ✅ Alert created with critical_alert: {row_is_critical}")
             else:
-                logging.INFO(f"    ❌ Threshold not violated, skipping")
+                logging.info(f"    ❌ Threshold not violated, skipping")
 
         return results
 
