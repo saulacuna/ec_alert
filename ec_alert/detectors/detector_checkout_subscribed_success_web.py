@@ -1,7 +1,7 @@
-from ec_alert.detectors.base_evaluation_detectors import DistributionEvaluationDetector
+from ec_alert.detectors.base_evaluation_detectors import LowerDistributionEvaluationDetector
 
 
-class CheckoutSubscribedSuccessWebDetector(DistributionEvaluationDetector):
+class CheckoutSubscribedSuccessWebDetector(LowerDistributionEvaluationDetector):
     """
     Detector for total Subscribed Success (deviation-based threshold).
 
