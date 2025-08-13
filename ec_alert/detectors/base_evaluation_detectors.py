@@ -89,11 +89,15 @@ class DistributionEvaluationDetector(BaseDetector):
 class LowerDistributionEvaluationDetector(DistributionEvaluationDetector):
     """
     Base class for distribution evaluation detectors with enhanced critical evaluation.
+
+    This class specifically evaluates lower bounds of distribution anomalies.
     """
         
     def evaluate(self) -> List[Dict]:
         """
         Executes the impressions query and evaluates KPI against a dynamic deviation-based threshold.
+
+        This method focuses on lower bounds of distribution anomalies.
 
         Returns:
             List[Dict]: A single AlertResult as dictionary.
@@ -137,6 +141,8 @@ class LowerDistributionEvaluationDetector(DistributionEvaluationDetector):
         alert_dict["critical_alert"] = self.critical_alert
 
         return [alert_dict]
+
+
 class MovingAverageDetector(BaseDetector):
     """
     Base class for moving average detectors with enhanced critical evaluation.
