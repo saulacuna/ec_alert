@@ -1,7 +1,7 @@
-from ec_alert.detectors.base_evaluation_detectors import DistributionEvaluationDetector
+from ec_alert.detectors.base_evaluation_detectors import LowerDistributionEvaluationDetector
 
 
-class PaymentMethodDetector(DistributionEvaluationDetector):
+class PaymentMethodDetector(LowerDistributionEvaluationDetector):
     """
     Detector for total PaymentMethodDetector (percentage-based threshold).
 

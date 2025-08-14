@@ -1,7 +1,7 @@
-from ec_alert.detectors.base_evaluation_detectors import DistributionEvaluationDetector
+from ec_alert.detectors.base_evaluation_detectors import LowerDistributionEvaluationDetector
 
 
-class FixedButtonDetector(DistributionEvaluationDetector):
+class FixedButtonDetector(LowerDistributionEvaluationDetector):
     """
     Detector for total hourly clicks in subscribe button (distribution threshold).
 
