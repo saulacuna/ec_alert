@@ -9,7 +9,7 @@ def build_alert_payload(alert_data: dict) -> Alert:
     """
     Constructs a Mattermost Alert object from a dictionary of alert data.
     Ensures robust formatting with defaults and emojis for clarity.
-    Uses critical_alert field from database to determine @here usage.
+    Uses critical_alert field from database to determine @all usage.
 
     Expected alert_data keys:
         - detector_class (str)
@@ -51,7 +51,7 @@ def build_alert_payload(alert_data: dict) -> Alert:
             no_data_tag = "`[NO-DATA]` "
     except (ValueError, TypeError):
         pass
-    critical_prefix = "@here :fire: " if critical_alert else ""
+    critical_prefix = "@all :fire: " if critical_alert else ""
     text = f"{critical_prefix}{emoji} {tag}{no_data_tag}**{banner_text} ALERT from `{detector_name}`** >> **`{description}`**"
 
     alert = Alert(

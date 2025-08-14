@@ -19,7 +19,7 @@ class DetectorConfig:
         visualization_link (Optional[str]): Link to dashboard panel.
         threshold_config (ThresholdConfig): Per-key or default thresholds.
         alert_category (str): Category for the alert.
-        critical_alert (bool): Whether to notify @here on critical alerts.
+        critical_alert (bool): Whether to notify @all on critical alerts.
         raw (Dict): Original config payload.
     """
 
