@@ -20,7 +20,7 @@ class AlertResult:
         channel (Optional[str]): Channel where the alert should be sent.
         periodicity (Optional[str]): Inferred periodicity (e.g., hourly, daily).
         zscore (Optional[float]): Z-score if applicable.
-        critical_alert (bool): Whether this is a critical alert requiring @here.
+        critical_alert (bool): Whether this is a critical alert requiring @all.
     """
     triggered: bool
     description: str
