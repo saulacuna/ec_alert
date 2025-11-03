@@ -24,7 +24,7 @@ class RobaImpressionsDetector(MovingAverageDetector):
 
     def __init__(self, **kwargs):
         # Use a lower z-score requirement for critical alerts unless overridden per configuration.
-        kwargs.setdefault("critical_zscore_threshold", 2.0)
+        kwargs.setdefault("critical_zscore_threshold", 3.0)
         super().__init__(**kwargs)
         self.name = "Roba Impressions by Section"
 
