@@ -22,11 +22,11 @@ with
             date(event_hour) as days,
             hour(event_hour) as hours,
             sum(total) as views
-        from reporting_sre.paywall_views_hourly
+        from reporting_sre.paywall_views_hourly, delta
         WHERE modal_page in ('checkout_subscribed_success')
         and event_app in ('web')
-        and event_hour between date(current_timestamp - interval (select delta from delta) hour) - interval 6 month
-        and date(current_timestamp - interval (select delta from delta) hour) - interval 1 day
+        and event_hour between date(current_timestamp - interval delta hour) - interval 6 month
+        and date(current_timestamp - interval delta hour) - interval 1 day
         group by days, hours
         ORDER BY days desc , hours desc
     ),
@@ -34,9 +34,10 @@ with
         SELECT
             DATE(event_hour) AS days,
             hour(event_hour) AS hours,
-            sum(total) AS views
-        FROM reporting_sre.paywall_views_hourly
-        WHERE DATE(event_hour) >= date(current_timestamp - interval (select delta from delta) hour)
+            sum(total) AS views,
+            delta
+        FROM reporting_sre.paywall_views_hourly, delta
+        WHERE DATE(event_hour) >= date(current_timestamp - interval delta hour)
         and modal_page in ('checkout_subscribed_success')
         and event_app in ('web')
         GROUP BY days, hours ORDER BY days desc , hours desc
@@ -58,7 +59,7 @@ SELECT
 FROM data_window dw
 JOIN data d ON dw.hours = d.hours
 WHERE dw.views > 0
-  AND d.days = date(current_timestamp - interval (select delta from delta) hour)
-    AND d.hours = hour(current_timestamp - interval (select delta from delta) hour)
+  AND d.days = date(current_timestamp - interval delta hour)
+    AND d.hours = hour(current_timestamp - interval 2 hour)
 group by d.days, d.hours
 order by d.days desc , d.hours desc;

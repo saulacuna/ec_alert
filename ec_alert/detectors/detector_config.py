@@ -20,6 +20,7 @@ class DetectorConfig:
         threshold_config (ThresholdConfig): Per-key or default thresholds.
         alert_category (str): Category for the alert.
         critical_alert (bool): Whether to notify @all on critical alerts.
+        critical_zscore_threshold (float): Minimum |z-score| for a critical alert.
         raw (Dict): Original config payload.
     """
 
@@ -47,6 +48,16 @@ class DetectorConfig:
                 f"Allowed: {', '.join(self.VALID_ALERT_CATEGORIES)}"
             )
         self.critical_alert = raw_config.get("critical_alert", False)
+        critical_zscore_threshold = raw_config.get("critical_zscore_threshold")
+        try:
+            self.critical_zscore_threshold: float = (
+                float(critical_zscore_threshold) if critical_zscore_threshold is not None else 5.0
+            )
+        except (TypeError, ValueError):
+            raise InvalidDetectorConfig(
+                f"Invalid critical_zscore_threshold '{critical_zscore_threshold}' for {detector_class}. "
+                "It must be a numeric value."
+            )
         self.threshold_config: ThresholdConfig = ThresholdConfig(
             raw_config.get("threshold", default_threshold)
         )

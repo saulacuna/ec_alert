@@ -49,7 +49,7 @@ class BaseDetector(ABC):
         """
         pass
 
-    def critical_evaluate(self, zscore, zscore_threshold: float = 5, **context):
+    def critical_evaluate(self, zscore, zscore_threshold: Optional[float] = None, **context):
         """
         Executes the critical detector logic using double control:
         1. Alert must be triggered
@@ -60,11 +60,14 @@ class BaseDetector(ABC):
 
         Args:
             zscore (float): Z-score value from query result
-            zscore_threshold (float): Minimum z-score for critical alert (default: 5)
+            zscore_threshold (float): Optional override for minimum z-score; defaults to detector config.
             **context: Additional context data for verification (percentage, avg, stddev, etc.)
         """
-        if self.triggered and abs(zscore) >= zscore_threshold:
-            if self._additional_verification(zscore, zscore_threshold, **context):
+        threshold = (
+            zscore_threshold if zscore_threshold is not None else self.config.critical_zscore_threshold
+        )
+        if self.triggered and abs(zscore) >= threshold:
+            if self._additional_verification(zscore, threshold, **context):
                 self.critical_alert = True
 
     def _additional_verification(self, zscore, zscore_threshold: float, **context) -> bool:
@@ -99,7 +102,12 @@ class BaseDetector(ABC):
                 except (ValueError, TypeError):
                     continue
 
-    def is_row_critical(self, row: Dict, zscore_field: str = "zscore", zscore_threshold: float = 5) -> bool:
+    def is_row_critical(
+        self,
+        row: Dict,
+        zscore_field: str = "zscore",
+        zscore_threshold: Optional[float] = None
+    ) -> bool:
         """
         Evaluates if a single row meets critical criteria without affecting detector state.
         Useful for individual row evaluation in build_alerts_from_rows.
@@ -120,16 +128,20 @@ class BaseDetector(ABC):
             logging.info(f"  ❌ zscore field '{zscore_field}' not found in row")
             return False
             
+        threshold = (
+            zscore_threshold if zscore_threshold is not None else self.config.critical_zscore_threshold
+        )
+
         try:
             z = float(z)
             logging.debug(f"  z as float: {z}")
             logging.debug(f"  abs(z): {abs(z)}")
-            logging.debug(f"  abs(z) >= zscore_threshold: {abs(z)} >= {zscore_threshold} = {abs(z) >= zscore_threshold}")
+            logging.debug(f"  abs(z) >= zscore_threshold: {abs(z)} >= {threshold} = {abs(z) >= threshold}")
 
-            if abs(z) >= zscore_threshold:
+            if abs(z) >= threshold:
                 logging.debug(f"  ✅ Base condition met, calling _additional_verification...")
                 row_context = {k: v for k, v in row.items() if k != zscore_field}
-                return self._additional_verification(z, zscore_threshold, **row_context)
+                return self._additional_verification(z, threshold, **row_context)
             else:
                 logging.debug(f"  ❌ Base condition not met, returning False")
                 return False
