@@ -65,12 +65,18 @@ def build_alert_payload(alert_data: dict) -> Alert:
     attachment = Attachment()
     attachment.color = color
 
-    kpi_label = "Desviación sobre media móvil"
-    if kpi_abs is not None and isinstance(kpi_abs, (int, float)):
-        kpi_abs = f"{int(kpi_abs):,}".replace(",", ".")
-        kpi_display = f"**{kpi_value}%** (**{kpi_abs}** observaciones)"
+    if lower is not None and upper is not None:
+        kpi_label = "Valor actual"
+        avg = (lower + upper) / 2
+        pct_over_avg = (float(kpi_value) / avg) * 100 if avg else 0
+        kpi_display = f"**{kpi_value}** ({pct_over_avg:.1f}% de la media histórica)"
     else:
-        kpi_display = f"**{kpi_value}%**"
+        kpi_label = "Desviación sobre media móvil"
+        if kpi_abs is not None and isinstance(kpi_abs, (int, float)):
+            kpi_abs = f"{int(kpi_abs):,}".replace(",", ".")
+            kpi_display = f"**{kpi_value}%** (**{kpi_abs}** observaciones)"
+        else:
+            kpi_display = f"**{kpi_value}%**"
 
     attachment.add_field_by_values(
         kpi_label,
