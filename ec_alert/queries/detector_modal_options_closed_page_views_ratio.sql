@@ -25,8 +25,8 @@ raw_data as(
             ELSE 0
         END AS views
     FROM (
-        SELECT 
-            event_hour, 
+        SELECT
+            event_hour,
             SUM(total) as total
         FROM reporting_sre.paywall_views_hourly
         WHERE modal_page = 'paywall_options'
@@ -42,40 +42,79 @@ raw_data as(
     AND HOUR(c.event_hour) = HOUR(p.event_hour)
     GROUP BY p.event_hour
 ),
-data_window as(
+-- Hora y dia a evaluar
+eval_hour AS (
     SELECT
-        DATE(event_hour) AS days,
-        HOUR(event_hour) AS hours,
-        views
-    FROM raw_data
-    WHERE event_hour < DATE(current_timestamp - INTERVAL (SELECT delta FROM delta) hour) - INTERVAL 1 day
+        DATE(current_timestamp - INTERVAL (SELECT delta FROM delta) hour) AS eval_day,
+        HOUR(current_timestamp - INTERVAL (SELECT delta FROM delta) hour) AS eval_h
 ),
+-- Dato actual
 data as (
     SELECT
         DATE(event_hour) AS days,
         HOUR(event_hour) AS hours,
         views
-    FROM raw_data
-    WHERE event_hour >= DATE(current_timestamp - INTERVAL (SELECT delta FROM delta) hour) - INTERVAL 1 day
+    FROM raw_data, eval_hour
+    WHERE DATE(event_hour) = eval_day
+      AND HOUR(event_hour) = eval_h
+),
+-- Historico: misma hora, excluyendo ultimo dia
+data_window as(
+    SELECT
+        DATE(event_hour) AS days,
+        HOUR(event_hour) AS hours,
+        views
+    FROM raw_data, eval_hour
+    WHERE HOUR(event_hour) = eval_h
+      AND event_hour < DATE(current_timestamp - INTERVAL (SELECT delta FROM delta) hour) - INTERVAL 1 day
+      AND views > 0
+),
+-- SMA: media de ultimos 14 dias (misma hora)
+sma AS (
+    SELECT AVG(views) AS sma_center
+    FROM data_window
+    WHERE days >= DATE(current_timestamp - INTERVAL (SELECT delta FROM delta) hour) - INTERVAL 15 day
+),
+-- MAD: mediana de |x - mediana(x)| sobre ventana completa (3 meses)
+hist_median AS (
+    SELECT AVG(views) AS median_val
+    FROM (
+        SELECT views,
+               ROW_NUMBER() OVER (ORDER BY views) AS rn,
+               COUNT(*) OVER () AS cnt
+        FROM data_window
+    ) ranked
+    WHERE rn IN (FLOOR((cnt + 1) / 2), CEIL((cnt + 1) / 2))
+),
+mad AS (
+    SELECT AVG(abs_dev) AS mad_val
+    FROM (
+        SELECT abs_dev,
+               ROW_NUMBER() OVER (ORDER BY abs_dev) AS rn,
+               COUNT(*) OVER () AS cnt
+        FROM (
+            SELECT ABS(dw.views - hm.median_val) AS abs_dev
+            FROM data_window dw
+            CROSS JOIN hist_median hm
+        ) deviations
+    ) ranked_dev
+    WHERE rn IN (FLOOR((cnt + 1) / 2), CEIL((cnt + 1) / 2))
 )
 SELECT
     d.days,
     d.hours,
-    avg(dw.views)                                           AS historical_avg_views,
-    d.views/avg(dw.views)                                   AS moving_ratio,
-    STDDEV(dw.views)                                        AS stddev_views,
-    COUNT(*)                                                AS n_obs,
-    SQRT(COUNT(*))                                          AS sqrt_n,
-    avg(dw.views) - 2 * STDDEV(dw.views) / SQRT(COUNT(*))   AS lower_bound_confidence,
-    avg(dw.views) + 2 * STDDEV(dw.views) / SQRT(COUNT(*))   AS upper_bound_confidence,
-    GREATEST(avg(dw.views) - 2 * STDDEV(dw.views), 0)       AS lower_bound_deviation,
-    avg(dw.views) + 2 * STDDEV(dw.views)                    AS upper_bound_deviation,
-    d.views                                                 AS current_views,
-    (d.views - avg(dw.views)) /    STDDEV(dw.views)           AS zscore
-FROM data_window dw
-JOIN data d ON dw.hours = d.hours
-WHERE dw.views > 0
-  AND d.days = DATE(current_timestamp - INTERVAL (SELECT delta FROM delta) hour)
-  AND d.hours = hour(current_timestamp - INTERVAL (SELECT delta FROM delta) hour)
-GROUP BY d.days, d.hours
+    sma.sma_center                                              AS historical_avg_views,
+    d.views / sma.sma_center                                    AS moving_ratio,
+    mad.mad_val * 1.4826                                        AS stddev_views,
+    (SELECT COUNT(*) FROM data_window)                          AS n_obs,
+    SQRT((SELECT COUNT(*) FROM data_window))                    AS sqrt_n,
+    GREATEST(sma.sma_center - 2 * mad.mad_val * 1.4826 / SQRT((SELECT COUNT(*) FROM data_window)), 0) AS lower_bound_confidence,
+    sma.sma_center + 2 * mad.mad_val * 1.4826 / SQRT((SELECT COUNT(*) FROM data_window))               AS upper_bound_confidence,
+    GREATEST(sma.sma_center - 2 * mad.mad_val * 1.4826, 0)     AS lower_bound_deviation,
+    sma.sma_center + 2 * mad.mad_val * 1.4826                  AS upper_bound_deviation,
+    d.views                                                     AS current_views,
+    (d.views - sma.sma_center) / (mad.mad_val * 1.4826)        AS zscore
+FROM data d
+CROSS JOIN sma
+CROSS JOIN mad
 ORDER BY d.days DESC, d.hours DESC;
