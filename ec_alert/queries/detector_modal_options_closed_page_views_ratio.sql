@@ -42,13 +42,13 @@ raw_data as(
     AND HOUR(c.event_hour) = HOUR(p.event_hour)
     GROUP BY p.event_hour
 ),
--- Hora y dia a evaluar
+-- Target evaluation day and hour
 eval_hour AS (
     SELECT
         DATE(current_timestamp - INTERVAL (SELECT delta FROM delta) hour) AS eval_day,
         HOUR(current_timestamp - INTERVAL (SELECT delta FROM delta) hour) AS eval_h
 ),
--- Dato actual
+-- Current data point
 data as (
     SELECT
         DATE(event_hour) AS days,
@@ -58,7 +58,7 @@ data as (
     WHERE DATE(event_hour) = eval_day
       AND HOUR(event_hour) = eval_h
 ),
--- Historico: misma hora, excluyendo ultimo dia
+-- Historical window: same hour, excluding last day
 data_window as(
     SELECT
         DATE(event_hour) AS days,
@@ -69,13 +69,13 @@ data_window as(
       AND event_hour < DATE(current_timestamp - INTERVAL (SELECT delta FROM delta) hour) - INTERVAL 1 day
       AND views > 0
 ),
--- SMA: media de ultimos 14 dias (misma hora)
+-- SMA: 14-day simple moving average (same hour of day)
 sma AS (
     SELECT AVG(views) AS sma_center
     FROM data_window
     WHERE days >= DATE(current_timestamp - INTERVAL (SELECT delta FROM delta) hour) - INTERVAL 15 day
 ),
--- MAD: mediana de |x - mediana(x)| sobre ventana completa (3 meses)
+-- MAD: median of |x - median(x)| over full 6-month window
 hist_median AS (
     SELECT AVG(views) AS median_val
     FROM (

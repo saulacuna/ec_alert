@@ -61,11 +61,11 @@ current_data AS (
 SELECT
     CONVERT_TZ(cd.event_hour,'Europe/Madrid','UTC') AS time,
 
-    -- Centro: SMA 14 dias (misma hora)
+    -- Center: 14-day SMA (same hour of day)
     ROUND(ws.sma_center, 2) AS historical_avg_views,
     ROUND(cd.totals / ws.sma_center, 3) AS moving_ratio,
 
-    -- Dispersion: MAD de ventana larga (convertido a equiv. stddev)
+    -- Dispersion: MAD over long window (converted to stddev equivalent)
     ROUND(ws.mad_stddev, 2) AS stddev_views,
     ROUND(SQRT(ws.mad_n), 2) AS sqrt_n,
 
@@ -73,12 +73,12 @@ SELECT
     ROUND(GREATEST(ws.sma_center - d.threshold * ws.mad_stddev / SQRT(ws.mad_n), 0), 2) AS lower_bound,
     ROUND(ws.sma_center + d.threshold * ws.mad_stddev / SQRT(ws.mad_n), 2) AS upper_bound,
 
-    -- Zscore relativo al SMA
+    -- Z-score relative to SMA center
     ROUND((cd.totals - ws.sma_center) / ws.mad_stddev, 2) AS z_score,
 
     100 AS umbral_media_movil,
 
-    -- Bounds de desviacion: SMA ± threshold × MAD_stddev (lo que dispara la alerta)
+    -- Deviation bounds: SMA ± threshold × MAD_stddev (triggers alert)
     ROUND(GREATEST(ws.sma_center - d.threshold * ws.mad_stddev, 0), 2) AS umbral_inferior_desviación,
     ROUND(ws.sma_center + d.threshold * ws.mad_stddev, 2) AS umbral_superior_desviación,
 
@@ -88,7 +88,7 @@ SELECT
 FROM current_data cd
 CROSS JOIN delta d
 JOIN LATERAL (
-    -- SMA: media de ultimos 14 dias, misma hora
+    -- SMA: 14-day average, same hour of day
     SELECT sma.sma_center, mad.mad_stddev, mad.mad_n
     FROM (
         SELECT AVG(hd.totals) AS sma_center
@@ -99,7 +99,7 @@ JOIN LATERAL (
           AND hd.event_hour >= DATE_SUB(cd.event_hour, INTERVAL d.delta HOUR) - INTERVAL 15 DAY
     ) sma
     CROSS JOIN (
-        -- MAD: sobre ventana larga ($delta_window meses)
+        -- MAD: over full $delta_window month window
         SELECT mad_val.mad_val * 1.4826 AS mad_stddev, mad_val.n_obs AS mad_n
         FROM (
             SELECT AVG(abs_dev) AS mad_val, cnt AS n_obs
