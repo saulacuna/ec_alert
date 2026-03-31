@@ -43,9 +43,18 @@ lower_bound = centro - threshold × dispersión
 
 - Medida de dispersión robusta, equivalente robusto del stddev
 - Cálculo: `MAD = mediana( |x - mediana(x)| )`
-- Se multiplica por **1.4826** para convertir a equivalente de stddev (bajo distribución normal)
 - No se infla con outliers ni con cambios de régimen
 - Mantiene los bounds con un ancho estable
+
+#### Factor de conversión MAD → stddev: 1.4826
+
+La MAD raw es más pequeña que el stddev porque mide la mediana de las desviaciones, no la media cuadrática. Para poder usar la MAD como sustituto directo del stddev en los bounds, se multiplica por la constante **1.4826**.
+
+**De dónde sale:** bajo distribución normal, la relación entre stddev y MAD es exactamente `1 / Φ⁻¹(3/4)`, donde `Φ⁻¹` es la inversa de la función de distribución acumulada normal (quantile function). Evaluando: `Φ⁻¹(0.75) ≈ 0.6745`, así que `1 / 0.6745 ≈ 1.4826`.
+
+**En la práctica:** `stddev_equivalente = MAD × 1.4826`. Si los datos son normales, este valor coincide con el stddev clásico. Si no son normales (tienen outliers, colas pesadas, cambios de régimen), la MAD×1.4826 da una estimación más estable que el stddev.
+
+**Es un estándar:** se usa en R (`mad(x, constant=1.4826)`), scipy (`scipy.stats.median_abs_deviation(x, scale='normal')`), y en estadística robusta en general. No es un valor inventado ni un hiperparámetro — es una constante matemática derivada de la distribución normal.
 
 ### Por qué funciona
 
@@ -117,3 +126,34 @@ Se aplica a **todos los detectores Distribution y LowerDistribution**:
 - PaymentMethodDetector
 
 Los detectores MovingAverage (TotalImpressions, TotalRevenue, etc.) ya usan una ventana corta (4 semanas) y no tienen este problema.
+
+## Dónde más aplicar este enfoque
+
+El patrón SMA+MAD no es exclusivo de este detector. Es aplicable a cualquier métrica que:
+- Se evalúe contra un histórico para detectar anomalías
+- Pueda sufrir cambios de régimen por factores externos (SEO, cambios de producto, estacionalidad)
+- Use avg+stddev y genere falsos positivos sostenidos
+
+### Candidatos dentro de ec_alert
+
+| Detector | Tipo | Por qué aplica |
+|---|---|---|
+| **PaywallViewsDynamic/HardDetector** | Distribution | Misma fuente (paywall_views_hourly). Cambios en configuración de Piano afectan el volumen de modales |
+| **CheckoutSubscribedSuccessDetector** | LowerDistribution | Campañas de suscripción o cambios de precio alteran el baseline de conversiones |
+| **FixedButtonDetector** | LowerDistribution | Rediseños de UI o tests A/B cambian el CTR del botón de suscripción |
+| **PaymentMethodDetector** | LowerDistribution | Cambios en pasarela de pago o integraciones afectan los eventos check_payment_method |
+
+### Candidatos fuera de ec_alert
+
+| Sistema | Métrica | Por qué aplica |
+|---|---|---|
+| **Monitorización de tráfico** | UU por sección, pageviews por fuente | Cambios de algoritmo de Google (Core Updates) generan cambios de régimen en tráfico SEO |
+| **Revenue AdManager** | Impresiones/revenue por ad unit | Cambios de campaña, estacionalidad publicitaria o caídas de fill-rate alteran el baseline |
+| **SLIs/SLOs de infra** | Latencia, error rate, throughput | Despliegues o migraciones de infra cambian el baseline de rendimiento |
+| **Métricas de producto** | Engagement, retention, conversion | Lanzamientos de features, tests A/B o cambios de UX alteran el comportamiento de usuarios |
+
+### Cuándo NO usar SMA+MAD
+
+- **Métricas binarias o de conteo bajo** (ej: 0-5 eventos/hora): la mediana no tiene suficiente resolución. Mejor usar Poisson o modelos de conteo.
+- **Métricas con estacionalidad fuerte semanal**: el SMA de 14 días mezcla días laborables y fines de semana. Considerar SMA por día de la semana (ej: solo martes de las últimas 4 semanas).
+- **Detección de caídas instantáneas** (tipo "se ha caído a 0"): no necesita estadística robusta, un simple threshold absoluto es más rápido y claro.
