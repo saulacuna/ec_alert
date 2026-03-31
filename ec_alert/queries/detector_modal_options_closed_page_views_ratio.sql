@@ -34,7 +34,7 @@ raw_data as(
         AND init_by = 'paywall_hard'
         AND event_app = 'web'
         AND user_type IN ('regular', '')
-        AND event_hour >= DATE(current_timestamp - INTERVAL (SELECT delta FROM delta) hour) - INTERVAL 3 month
+        AND event_hour >= DATE(current_timestamp - INTERVAL (SELECT delta FROM delta) hour) - INTERVAL 6 month
         GROUP BY event_hour
     ) p
     LEFT JOIN reporting_sre.closed_pv_hourly c
