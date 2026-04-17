@@ -1,5 +1,5 @@
--- PaywallViewsDynamicTotalDetector — SMA (14d) + MAD (6m) robust bounds
--- Center adapts to regime changes in ~2 weeks
+-- PaywallViewsDynamicTotalDetector — SMA (28d) + MAD (6m) robust bounds
+-- Center adapts to regime changes in ~4 weeks
 -- Dispersion is outlier-resistant (MAD instead of stddev)
 with
     delta as (
@@ -68,7 +68,7 @@ CROSS JOIN LATERAL (
     WHERE dw.hours = d.hours
       AND dw.views IS NOT NULL
       AND dw.days < date(current_timestamp - interval (select delta from delta) hour)
-      AND dw.days >= date(current_timestamp - interval (select delta from delta) hour) - interval 15 day
+      AND dw.days >= date(current_timestamp - interval (select delta from delta) hour) - interval 29 day
 ) sma
 -- MAD: median absolute deviation over full 6-month window, converted to stddev equivalent
 CROSS JOIN LATERAL (
