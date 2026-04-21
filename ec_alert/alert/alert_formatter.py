@@ -66,44 +66,44 @@ def build_alert_payload(alert_data: dict) -> Alert:
     attachment.color = color
 
     if lower is not None and upper is not None:
-        kpi_label = "Valor actual"
         avg = (lower + upper) / 2
-        pct_over_avg = (float(kpi_value) / avg) * 100 if avg else 0
-        kpi_display = f"**{kpi_value}** ({pct_over_avg:.1f}% de la media histórica)"
+        try:
+            abs_value = float(kpi_abs) if kpi_abs not in (None, "N/A") else None
+        except (ValueError, TypeError):
+            abs_value = None
+        try:
+            pct_value = float(kpi_value)
+        except (ValueError, TypeError):
+            pct_value = None
+
+        if abs_value is not None:
+            attachment.add_field_by_values(
+                "Valor actual",
+                f"**{abs_value:.0f}** ({pct_value:.1f}% de la media)" if pct_value else f"**{abs_value:.0f}**",
+                short=True
+            )
+        else:
+            attachment.add_field_by_values("Valor actual", f"**{pct_value:.1f}%**", short=True)
+
+        attachment.add_field_by_values("Media histórica", f"**{avg:.0f}**", short=True)
+        attachment.add_field_by_values(
+            "Rango de confianza",
+            f"**{lower:.0f}** — **{upper:.0f}**",
+            short=False
+        )
     else:
         kpi_label = "Desviación sobre media móvil"
         if kpi_abs is not None and isinstance(kpi_abs, (int, float)):
-            kpi_abs = f"{int(kpi_abs):,}".replace(",", ".")
-            kpi_display = f"**{kpi_value}%** (**{kpi_abs}** observaciones)"
+            kpi_abs_fmt = f"{int(kpi_abs):,}".replace(",", ".")
+            kpi_display = f"**{kpi_value}%** (**{kpi_abs_fmt}** observaciones)"
         else:
             kpi_display = f"**{kpi_value}%**"
 
-    attachment.add_field_by_values(
-        kpi_label,
-        kpi_display,
-        short=False
-    )
+        attachment.add_field_by_values(kpi_label, kpi_display, short=False)
 
-    if lower is not None or upper is not None:
-        if lower is not None and upper is not None:
-            threshold_label = "Rango de confianza"
-            threshold_text = f"Se espera que el valor esté entre **{lower:.2f}** y **{upper:.2f}** (intervalo calculado sobre histórico)."
-        elif lower is not None:
-            threshold_label = "Umbral inferior de confianza"
-            threshold_text = f"Se espera que el valor esté por encima de **{lower:.2f}**."
-        else:
-            threshold_label = "Umbral superior de confianza"
-            threshold_text = f"Se espera que el valor esté por debajo de {upper:.2f}."
-    else:
         threshold_label = "Umbral"
         threshold_value = alert_data.get("threshold", "N/A")
-        threshold_text = f"**{threshold_value}%**"
-
-    attachment.add_field_by_values(
-        threshold_label,
-        threshold_text,
-        short=False
-    )
+        attachment.add_field_by_values(threshold_label, f"**{threshold_value}%**", short=False)
 
     attachment.add_field_by_values(
         "Hora evaluada",
